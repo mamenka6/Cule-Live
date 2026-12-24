@@ -41,6 +41,7 @@ h2{font:800 30px/1 var(--d);margin:30px 0 8px}
 .rows{list-style:none;margin:0;padding:0}.rows li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--ln)}.rows b{min-width:0;overflow-wrap:anywhere}.rows .p{font:800 24px/1 var(--d);font-variant-numeric:tabular-nums;color:var(--t,var(--ink))}.rows small{color:var(--mut);grid-column:1/-1}.rows .me{background:var(--hi);color:#10152c;border-radius:10px;padding:12px}.rows .me .p{color:#10152c}
 .lv{display:grid;gap:12px;margin-top:auto;padding-top:8px}.lv button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;text-align:left;min-height:68px;padding:10px 18px;border:0;border-radius:16px;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 30%,#0d1534),#0d1534 75%);box-shadow:inset 0 0 0 3px var(--c),0 6px 0 rgba(0,0,0,.35);color:#fff;animation:slide .4s calc(var(--i)*90ms) both;transition:transform .12s}.lv button:active{transform:translateY(4px)}.lv b{font:800 30px/1 var(--d)}.lv .d{grid-row:2;font-size:15px;line-height:1.2;color:#D3DBF2}.lv .r{grid-row:1/3;grid-column:2;font:700 18px var(--c2,"Barlow Condensed"),sans-serif;font-variant-numeric:tabular-nums}.lv button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .home h1.ttl{font-size:clamp(60px,19vw,92px);margin:4px 0 0}.home .fan{height:122px;margin:12px 0 18px}.home .fan .mc{height:92px;border-width:3px}
+.lv .r{text-align:right}.lv .r small{display:block;font-size:14px;color:#D3DBF2}.xp{margin:0 0 16px;font-size:17px}.xp b{font:800 26px/1 var(--d);color:var(--hi)}
 </style>
 </head>
 <body><main id="m"><p class="mut">Loading today's questions…</p></main>
@@ -49,8 +50,9 @@ h2{font:800 30px/1 var(--d);margin:30px 0 8px}
 'use strict';
 const DB = 'https://firestore.googleapis.com/v1/projects/cule-live/databases/(default)/documents';
 const DAY = Math.floor(Date.now() / 864e5); // same day number as the other daily games
-const MODES = { e: ['Easy', 40, 'Big teams and big names', '#19B57C', 1, 'cullion1'], m: ['Medium', 25, 'Bit of everything', '#FFD23F', 0, 'cullion'], h: ['Hard', 20, 'Old squads and deep cuts', '#E02460', 3, 'cullion3'] };
+const MODES = { e: ['Easy', 40, 'Big teams and big names', '#19B57C', 1, 'cullion1', 10], m: ['Medium', 25, 'Bit of everything', '#FFD23F', 0, 'cullion', 15], h: ['Hard', 20, 'Old squads and deep cuts', '#E02460', 3, 'cullion3', 20] }; // last number: the most XP a round can give
 let mode = 'm';
+const xpFor = s => Math.max(1, Math.round(s / (B.per * 100) * MODES[mode][6]));
 const secs = () => MODES[mode][1], setId = (k = mode) => MODES[k][4] ? DAY * 10 + MODES[k][4] : DAY; // each level has its own list of top fans: 208111 easy, 20811 medium, 208113 hard
 const TIERS = [[95, 'One in a Cullion'], [85, 'Deep pull'], [70, 'Rare pull'], [40, 'Good pull'], [1, 'Common pull'], [0, 'No pull']];
 const tier = s => { const i = TIERS.findIndex(([m]) => s >= m); return { n: TIERS[i][1], c: 5 - i }; };
@@ -87,7 +89,7 @@ async function nameOf(uid) { try { const r = await fetch(`${DB}/profiles/${uid}`
 /* ---- saving your result ---- */
 async function save() {
   saving = { g: G, m: mode };
-  const a = G.a.map(x => x.ok ? x.n : ''), s = G.a.reduce((t, x) => t + x.s, 0), xp = Math.min(20, Math.max(1, Math.round(s / 35)));
+  const a = G.a.map(x => x.ok ? x.n : ''), s = G.a.reduce((t, x) => t + x.s, 0), xp = xpFor(s);
   if (APP) { // the app saves it with your account and gives the XP
     if (window.CuleApp) window.CuleApp.postMessage(JSON.stringify({ type: 'cullion', day: setId(), a, s, xp })); return;
   }
@@ -119,7 +121,7 @@ function home() {
   $('#m').innerHTML = `${hud('')}<div class="home"><h1 class="ttl"><span>One in a</span><span>Cullion</span></h1>
   <div class="fan" role="img" aria-label="Pulls from common to One in a Cullion">${[[1, 'Common', '1+'], [2, 'Good', '40+'], [3, 'Rare', '70+'], [4, 'Deep', '85+'], [5, 'Cullion', '95+']].map(([t, n, p], i) => `<div class="mc t${t}" style="--i:${i};--r:${(i - 2) * 5}deg;--dy:${-[0, 10, 18, 24, 34][i]}px">${p}<small>${n}</small></div>`).join('')}</div></div>
   <p style="font-size:17px;margin:0 0 12px">Name a right answer nobody else thinks of. Each level has ${B.per} new questions every day.</p>
-  <div class="lv">${Object.keys(MODES).map((k, i) => { const [n, sec, d, c] = MODES[k], g = load(k), done = g.a.length >= B.per, on = g.a.length || g.t0; return `<button data-m="${k}" style="--c:${c};--i:${i}"><b>${n}</b><span class="d">${d}</span><span class="r">${done ? `${g.a.reduce((t, x) => t + x.s, 0)} pts` : on ? 'Carry on' : `${sec}s each`}</span></button>`; }).join('')}</div>`;
+  <div class="lv">${Object.keys(MODES).map((k, i) => { const [n, sec, d, c] = MODES[k], g = load(k), done = g.a.length >= B.per, on = g.a.length || g.t0; return `<button data-m="${k}" style="--c:${c};--i:${i}"><b>${n}</b><span class="d">${d}</span><span class="r">${done ? `${g.a.reduce((t, x) => t + x.s, 0)} pts` : on ? 'Carry on' : `${sec}s each`}<small>${done ? 'Done today' : `Up to ${MODES[k][6]} XP`}</small></span></button>`; }).join('')}</div>`;
   $('#m').insertAdjacentHTML('beforeend', `<p class="mut" style="font-size:11px;margin:16px 0 0">Men's football. Club seasons count up to 2024–25. World Cup data adapted from the ${APP ? 'Fjelstul World Cup Database (github.com/jfjelstul/worldcup)' : '<a href="https://github.com/jfjelstul/worldcup" style="color:inherit">Fjelstul World Cup Database</a>'}, © 2023 Joshua C. Fjelstul, Ph.D., ${APP ? 'CC BY-SA 4.0' : '<a href="https://creativecommons.org/licenses/by-sa/4.0/" style="color:inherit">CC BY-SA 4.0</a>'}.</p>`);
   $$('[data-m]').forEach(b => b.onclick = () => { snd.play('boom'); play(b.dataset.m); });
 }
@@ -178,6 +180,7 @@ async function end(fresh) {
   $('#m').innerHTML = `${hud(`${MODES[mode][0]}${free ? ' practice' : ''} result`)}<p class="big" style="margin-top:18px"><span id="tt">${fresh ? 0 : s}</span><small> / ${QS.length * 100}</small></p>
   <div class="mini">${G.a.map((x, i) => `<i class="t${tier(x.s).c}" style="--i:${i}">${x.s}</i>`).join('')}</div>
   <p style="font-size:18px">${best.s ? `Best pull: <b>${esc(best.n)}</b>, ${tier(best.s).n}.` : 'No pulls today. Tomorrow is a new seven.'}</p>
+  ${free ? '<p class="mut">Practice rounds don\'t give XP.</p>' : `<p class="xp"><b>+${xpFor(s)} XP</b> for this score. The most on ${MODES[mode][0].toLowerCase()} is ${MODES[mode][6]}.</p>`}
   <button class="btn" id="sh">Share my pulls</button><button class="btn alt" id="fr">${free ? 'Another practice round' : `Practice ${MODES[mode][0].toLowerCase()}`}</button><button class="btn alt" id="td">Choose another level</button>
   ${free ? '' : `<h2>Today's top fans, ${MODES[mode][0].toLowerCase()}</h2><div id="lb"><p class="mut">Loading…</p></div><p class="sm mut" id="nxt" style="margin-top:12px"></p>`}
   <h2>Your answers</h2><ol class="rows">${QS.map((q, i) => { const x = G.a[i]; return `<li class="t${tier(x.s).c}"><b>${esc(x.n || 'No answer')}</b><span class="p">${x.s}</span><small>${esc(q.q)}</small></li>`; }).join('')}</ol>`;
@@ -192,7 +195,7 @@ async function end(fresh) {
 async function board() {
   const ok = await loadPicks(), el = $('#lb'); if (!el) return;
   const list = [...picks].sort((a, b) => b.s - a.s).slice(0, 10), nm = await Promise.all(list.map(p => nameOf(p.uid))); if (!$('#lb')) return;
-  const note = saveState === 'guest' ? '<p class="sm mut">Sign in to Culé Live to get on this list and earn XP.</p>' : saveState === 'off' ? "<p class=\"sm mut\">Your score couldn't be added to the list, but it's saved on this phone.</p>" : '';
+  const note = saveState === 'guest' ? '<p class="sm mut">Sign in to Culé Live to keep your XP and get on this list.</p>' : saveState === 'off' ? "<p class=\"sm mut\">Your score couldn't be added to the list, but it's saved on this phone.</p>" : '';
   $('#lb').innerHTML = (!ok ? '<p class="mut">The list isn\'t available right now.</p>' : list.length ? `<ol class="rows">${list.map((p, i) => `<li class="${p.uid === mine ? 'me' : ''}"><b>${i + 1}. ${esc(nm[i])}</b><span class="p">${p.s}</span></li>`).join('')}</ol>` : '<p class="mut">Nobody is on the list yet today.</p>') + note;
 }
 async function share() {
