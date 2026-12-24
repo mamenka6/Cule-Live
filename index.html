@@ -2430,8 +2430,8 @@ function acctStart() {
       Acct.status = 'ready';
       authM.onAuthStateChanged(Acct.auth, u => {
         if (u) { store.set('welcomed', 1); welcomeHide(); }
-        if (u && u.isAnonymous) { Acct.anon = u; Acct.user = null; memberEnsure(u); acctChanged(); guestNudgeCheck(); return; } // a guest: a member, but not signed in
-        Acct.anon = null; Acct.user = u || null;
+        if (u && u.isAnonymous) { Acct.anon = u; Acct.user = null; guestReady(u); acctChanged(); guestNudgeCheck(); return; } // a guest: a member, but not signed in
+        Acct.anon = null; Acct.guestP = null; Acct.guestMe = null; Acct.user = u || null;
         if (u) store.set('member', 1);
         else if (!store.get('member', 0) && !store.get('welcomed', 0) && !Acct.signingIn) welcomeShow(); // brand-new visitor: ask them to sign in or continue as a guest (no guest account until they choose)
         acctChanged();
@@ -2499,7 +2499,7 @@ function acctUpgraded(u) { Acct.anon = null; Acct.user = u; store.set('member', 
 async function guestDrop() {
   const g = Acct.anon; if (!g) return;
   const { doc, getDoc, deleteDoc } = Acct.m;
-  try { const d = await getDoc(doc(Acct.db, 'profiles', g.uid)); if (d.exists() && d.data().guest) { await deleteDoc(doc(Acct.db, 'usernames', d.data().username)).catch(() => {}); await deleteDoc(doc(Acct.db, 'profiles', g.uid)).catch(() => {}); } } catch (e) { /* leave it */ }
+  try { const d = await getDoc(doc(Acct.db, 'profiles', g.uid)); if (d.exists()) { await deleteDoc(doc(Acct.db, 'usernames', d.data().username)).catch(() => {}); await deleteDoc(doc(Acct.db, 'profiles', g.uid)).catch(() => {}); } } catch (e) { /* leave it */ }
 }
 const APPLE_ON = false; // turn on once Sign in with Apple is set up in Firebase
 function guestNudgeCheck() { // count visits (a new visit after 30 min away); on a guest's 3rd visit, ask once
@@ -2509,6 +2509,8 @@ function guestNudgeCheck() { // count visits (a new visit after 30 min away); on
     if (v >= 3 && !store.get('guestNudged', 0) && Acct.anon && !Acct.user) { store.set('guestNudged', 1); setTimeout(() => { if (Acct.anon && !Acct.user) welcomeShow(true); }, 2500); }
   } catch (e) {}
 }
+// A guest's member record ("Guest 4821", or the name they chose). One request, shared by everything that needs it
+function guestReady(u) { return Acct.guestP || (Acct.guestP = memberEnsure(u).then(p => { Acct.guestMe = p; if (!p) Acct.guestP = null; if (Acct.anon === u) acctRefresh(true); return p; })); }
 function welcomeShow(nudge = false) {
   if ($('#welcome')) return;
   const w = document.createElement('div'); w.id = 'welcome'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'wel-title');
@@ -2528,7 +2530,10 @@ function welcomeShow(nudge = false) {
 function welcomeHide() { const w = $('#welcome'); if (w) { w.remove(); if ($('#sheet-root')?.hidden !== false) document.body.style.overflow = ''; } }
 async function welcomeGuest(b) {
   b.disabled = true; store.set('welcomed', 1); welcomeHide();
-  try { await acctStart(); if (Acct.m && Acct.auth && !Acct.auth.currentUser) await Acct.m.signInAnonymously(Acct.auth); } catch (e) { /* they can still use the app */ }
+  try { await acctStart(); if (Acct.m && Acct.auth && !Acct.auth.currentUser) await Acct.m.signInAnonymously(Acct.auth);
+    const u = Acct.auth && Acct.auth.currentUser; if (!u || !u.isAnonymous) return;
+    const p = await guestReady(u); if (p && p.guest && !Acct.user && !state.sheetPid) { Acct.anon = u; profOpen(); } // same as the app: choose a username, or skip
+  } catch (e) { /* they can still use the app */ }
 }
 async function acctGoogle(apple = false) {
   await acctStart(); if (Acct.status !== 'ready') return;
@@ -2566,7 +2571,7 @@ async function acctEmail(form) {
       await updateProfile(cred.user, { displayName: name }); acctUpgraded(cred.user); toast('Account created');
     }
     else { Acct.signingIn = true; await guestDrop(); await signInWithEmailAndPassword(Acct.auth, email, pass); Acct.signingIn = false; toast('Signed in'); }
-  } catch (e) { Acct.signingIn = false; if (Acct.anon) memberEnsure(Acct.anon); acctError(e); if (btn) { btn.disabled = false; btn.textContent = Acct.mode === 'up' ? 'Create account' : 'Sign in'; } }
+  } catch (e) { Acct.signingIn = false; if (Acct.anon) { Acct.guestP = null; guestReady(Acct.anon); } acctError(e); if (btn) { btn.disabled = false; btn.textContent = Acct.mode === 'up' ? 'Create account' : 'Sign in'; } }
 }
 async function acctForgot() {
   await acctStart(); if (Acct.status !== 'ready') return;
@@ -2625,7 +2630,8 @@ async function acctSignOut() {
 }
 function acctNudgeHTML() {
   if (Acct.status !== 'ready' || Acct.user) return '';
-  return '<div class="guest-cta"><p class="help"><b>Playing as a guest.</b> Sign in to chat, vote, join leagues and keep your predictions on all your devices.</p><button class="btn btn-primary btn-sm" data-act="signin-nudge">Sign in</button></div>';
+  const g = Acct.anon && Acct.guestMe;
+  return `<div class="guest-cta"><p class="help"><b>Playing as ${g && !g.guest ? `<span data-notr>@${esc(g.username)}</span>` : 'a guest'}.</b> Sign in to chat, vote, join leagues and keep your predictions on all your devices.</p>${g && g.guest ? '<button class="btn btn-ghost btn-sm" data-act="prof-edit">Choose a username</button>' : ''}<button class="btn btn-primary btn-sm" data-act="signin-nudge">Sign in</button></div>`;
 }
 function accountHTML() {
   if (Acct.status === 'off') return '';
@@ -4201,21 +4207,22 @@ function profileRowHTML() {
   return `<div class="prof-row"><span class="acct-who">${p && !p.guest ? `<b data-notr>${esc(p.displayName)}</b><small data-notr>@${esc(p.username)}</small>` : `<b>No profile yet</b><small>${p ? `You're <span data-notr>@${esc(p.username)}</span> for now. ` : ''}Choose a display name and username to use the chat.</small>`}</span><button class="btn btn-ghost btn-sm" data-act="prof-edit">Edit profile</button></div>`;
 }
 function profOpen(from) {
-  if (!Acct.user) { location.hash = 'options'; return; }
-  const p0 = Prof.me || {}, p = p0.guest ? {} : p0, suggest = p.displayName || Acct.user.displayName || '';
+  const guest = !Acct.user && !!Acct.anon; if (!Acct.user && !guest) { location.hash = 'options'; return; }
+  const p0 = (guest ? Acct.guestMe : Prof.me) || {}, p = p0.guest ? {} : p0, suggest = p.displayName || Acct.user?.displayName || '';
   state.sheetPid = 'xi:profile'; state.sheetReturn = from || null;
   const root = $('#sheet-root');
   root.innerHTML = `<div class="sheet-back" data-act="sheet-close"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-    <div class="sheet-top"><span class="sheet-num t-fcb"><span class="pl-no">${esc((suggest.trim()[0] || '?').toUpperCase())}</span></span><span class="sheet-name"><b id="sheet-title">Edit profile</b><small>Shown in the fan chat</small></span><button class="sheet-close" data-act="sheet-close" aria-label="Close">×</button></div>
+    <div class="sheet-top"><span class="sheet-num t-fcb"><span class="pl-no">${esc((suggest.trim()[0] || '?').toUpperCase())}</span></span><span class="sheet-name"><b id="sheet-title">${guest && p0.guest ? 'Choose a username' : 'Edit profile'}</b><small>${guest ? (p0.guest ? `You're <span data-notr>@${esc(p0.username)}</span> for now` : 'Shown in Members') : 'Shown in the fan chat'}</small></span><button class="sheet-close" data-act="sheet-close" aria-label="Close">×</button></div>
     <form id="prof-form" class="acct-form" novalidate>
       <label for="prof-name">Display name</label><input id="prof-name" maxlength="30" autocomplete="nickname" value="${esc(suggest)}">
-      <p class="help">2 to 30 characters. This is the name people see in the chat.</p>
+      <p class="help">2 to 30 characters. This is the name people see${guest ? '' : ' in the chat'}.</p>
       <label for="prof-user">Username</label><div class="prof-at"><span>@</span><input id="prof-user" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(p.username || '')}"></div>
       <p class="help" id="prof-user-msg">3 to 20 characters: letters, numbers, dots and underscores. No one else can have the same one.</p>
       <label for="prof-dob">Date of birth</label><input id="prof-dob" type="date" max="${new Date().toISOString().slice(0, 10)}" value="">
       <p class="help">Required. Used only to check your age. We don't store your birth date. Under 13s can't use the chat, friends, duels or Find a player.</p>
       <p class="acct-err" id="prof-err"></p>
       <button class="btn btn-primary wide" type="submit">Save</button>
+      ${guest ? '<button class="btn btn-ghost wide" type="button" data-act="sheet-close">Skip for now</button><p class="help">You can still follow every match. To chat, vote and join leagues, sign in with Google or email. You keep this name.</p>' : ''}
     </form></div>`;
   root.hidden = false; document.body.style.overflow = 'hidden';
   setTimeout(() => $('#prof-name')?.focus(), 50);
@@ -4229,12 +4236,13 @@ function unameCheck(input) {
   clearTimeout(unameTimer);
   if (!v) { msg.textContent = '3 to 20 characters: letters, numbers, dots and underscores. No one else can have the same one.'; msg.className = 'help'; return; }
   if (!UNAME_RX.test(v)) { msg.textContent = 'Use 3 to 20 letters, numbers, dots or underscores.'; msg.className = 'help bad'; return; }
-  if (Prof.me && Prof.me.username === v && !Prof.me.guest) { msg.textContent = 'This is your username.'; msg.className = 'help ok'; return; }
+  const cur = Acct.user ? Prof.me : Acct.guestMe;
+  if (cur && cur.username === v && !cur.guest) { msg.textContent = 'This is your username.'; msg.className = 'help ok'; return; }
   if (GUEST_RX.test(v)) { msg.textContent = 'Names like guest123 are for guests. Choose your own.'; msg.className = 'help bad'; return; }
   if (hasSwear(v) || hasSwear(v.replace(/[._]/g, ' '))) { msg.textContent = 'Please choose a name without swear words.'; msg.className = 'help bad'; return; }
   msg.textContent = 'Checking…'; msg.className = 'help';
   unameTimer = setTimeout(async () => {
-    try { const d = await Acct.m.getDoc(Acct.m.doc(Acct.db, 'usernames', v)); if ($('#prof-user')?.value !== v) return; const free = !d.exists() || d.data().uid === Acct.user?.uid; msg.textContent = free ? `@${v} is available` : `@${v} is already taken`; msg.className = 'help ' + (free ? 'ok' : 'bad'); }
+    try { const d = await Acct.m.getDoc(Acct.m.doc(Acct.db, 'usernames', v)); if ($('#prof-user')?.value !== v) return; const free = !d.exists() || d.data().uid === (Acct.user || Acct.anon)?.uid; msg.textContent = free ? `@${v} is available` : `@${v} is already taken`; msg.className = 'help ' + (free ? 'ok' : 'bad'); }
     catch (e) { msg.textContent = ''; }
   }, 450);
 }
@@ -4251,17 +4259,19 @@ async function profSave(form) {
   const under13 = age < 13;
   const btn = form.querySelector('button[type="submit"]'); btn.disabled = true; err.textContent = '';
   try {
-    const { runTransaction, doc } = Acct.m, uid = Acct.user.uid, old = Prof.me?.username;
+    const { runTransaction, doc } = Acct.m, guest = !Acct.user, cur = guest ? Acct.guestMe : Prof.me, uid = (Acct.user || Acct.anon).uid, old = cur?.username;
     await runTransaction(Acct.db, async tx => {
       const ref = doc(Acct.db, 'usernames', un), snap = await tx.get(ref);
       if (snap.exists() && snap.data().uid !== uid) throw Object.assign(new Error('taken'), { code: 'taken' });
       if (!snap.exists()) tx.set(ref, { uid });
       if (old && old !== un) tx.delete(doc(Acct.db, 'usernames', old));
-      tx.set(doc(Acct.db, 'profiles', uid), { displayName: dn, username: un, guest: false, under13, createdAt: Prof.me?.createdAt || Date.now(), lastSeen: Date.now(), at: Date.now() });
+      tx.set(doc(Acct.db, 'profiles', uid), { displayName: dn, username: un, guest: false, under13, createdAt: cur?.createdAt || Date.now(), lastSeen: Date.now(), at: Date.now() });
     });
-    Prof.me = { ...(Prof.me || {}), displayName: dn, username: un, guest: false, under13 }; Prof.loaded = true;
-    closeSheet(false); toast('Profile saved');
-    if (['options', 'chat'].includes(route().name)) { $('#view').dataset.route = ''; render(); }
+    const now = { ...(cur || {}), displayName: dn, username: un, guest: false, under13 };
+    if (guest) Acct.guestMe = now; else { Prof.me = now; Prof.loaded = true; }
+    closeSheet(false); toast(guest ? `You're @${un}` : 'Profile saved');
+    if (guest) acctRefresh(true);
+    if (['options', 'chat', 'members'].includes(route().name)) { $('#view').dataset.route = ''; render(); }
   } catch (e) {
     err.textContent = e.code === 'taken' ? `@${un} is already taken. Try another one.` : e.code === 'permission-denied' ? "Profiles aren't set up yet." : "Couldn't save. Check your connection and try again.";
   } finally { btn.disabled = false; }
