@@ -15,6 +15,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return; // data, photos and videos go straight to the internet
+  if (/\.(html|json|js)$/.test(url.pathname) && !url.pathname.endsWith('index.html')) return; // the games and the privacy page: always fresh, and never saved over the app page
   if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html')) {
     // the app page: newest version when online, saved copy when offline
     e.respondWith(fetch(req).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return res; })

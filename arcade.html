@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Culé Arcade · Culé Live</title>
+<meta name="description" content="Every Culé Live game in one place: quiz, trivia, Wordle, higher or lower and more.">
+<meta name="theme-color" content="#050817">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&display=swap">
+<style>
+/* hub */
+.logo{font:800 clamp(64px,21vw,96px)/.8 var(--d);margin:6px 0 14px}.logo span{display:block;animation:drop .5s cubic-bezier(.2,1.5,.4,1) both}.logo span+span{color:var(--hi);animation-delay:.1s}
+.today{display:flex;align-items:center;gap:12px;margin-bottom:18px;font:700 18px var(--c)}.today .bar{flex:1;height:12px;border-radius:4px;background:rgba(255,255,255,.14);transform:skewX(-18deg);overflow:hidden}.today .bar i{display:block;height:100%;background:var(--ok);transform-origin:0 0;animation:grow .9s .2s cubic-bezier(.2,.8,.2,1) both}@keyframes grow{from{transform:scaleX(0)}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{position:relative;overflow:hidden;height:158px;border:0;border-radius:20px;padding:14px;text-align:left;color:#fff;background:linear-gradient(150deg,var(--x),var(--y));box-shadow:0 6px 0 rgba(0,0,0,.38);animation:rise .5s cubic-bezier(.2,1.35,.4,1) both;animation-delay:calc(var(--i)*55ms);transition:transform .08s,box-shadow .08s;text-decoration:none;display:flex;flex-direction:column;justify-content:flex-end}
+@keyframes rise{from{opacity:0;transform:translateY(46px) scale(.92)}}
+.tile:active{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.38)}
+.tile.wide{grid-column:1/-1;height:176px}
+.tile b{font:800 25px/.95 var(--d);position:relative}.tile.wide b{font-size:40px}.tile small{font:700 15px/1.1 var(--c);opacity:.9;position:relative;margin-top:4px}
+.tile .art{position:absolute;right:-6px;top:-8px;width:104px;height:104px}.tile.wide .art{width:190px;height:190px;right:0;top:-8px}
+.tile .done{position:absolute;left:12px;top:12px;font:700 14px var(--c);background:var(--ok);color:#06331d;border-radius:8px;padding:4px 9px}
+.art *{transform-box:fill-box;transform-origin:center}.a-bob{animation:bob 2.2s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-6px) rotate(6deg)}}.a-spin{animation:spin 9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.a-pulse{animation:pls 1.1s ease-in-out infinite alternate}@keyframes pls{to{transform:scale(1.16)}}.a-up{animation:up 1.1s ease-in-out infinite alternate}@keyframes up{to{transform:translateY(-9px)}}.a-dn{animation:dn 1.1s ease-in-out infinite alternate}@keyframes dn{to{transform:translateY(9px)}}
+/* wordle */
+.wg{display:grid;gap:6px;margin:0 auto 14px;width:100%;max-width:min(380px,50dvh)}.wr{display:flex;gap:6px;justify-content:center}
+.wc{flex:1;max-width:58px;aspect-ratio:1/1.08;perspective:300px}.wc span{display:grid;place-items:center;width:100%;height:100%;border-radius:10px;background:rgba(255,255,255,.08);border:2px solid var(--ln);font:800 clamp(24px,8vw,36px) var(--d);transition:border-color .1s}
+.wc.f span{border-color:#fff;animation:pop .22s}.wc.g span{background:#1fbf70;border-color:#1fbf70}.wc.y span{background:#f0b400;border-color:#f0b400;color:#241a00}.wc.x span{background:#2a3358;border-color:#2a3358;color:#a9b4d6}
+.wc.turn span{animation:turn .5s both}@keyframes turn{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:none}}.wr.hop .wc{animation:hop .6s both;animation-delay:calc(var(--i)*80ms)}@keyframes hop{40%{transform:translateY(-22px)}70%{transform:translateY(4px)}}
+.kb{margin-top:auto;display:grid;gap:7px}.kb div{display:flex;gap:5px;justify-content:center}.kb button{flex:1;max-width:44px;height:52px;border:0;border-radius:9px;background:rgba(255,255,255,.2);font:700 21px var(--c);padding:0;transition:background .3s,transform .06s}.kb button:active{transform:scale(1.12);background:#fff;color:#10152c}.kb .w{max-width:70px;flex:1.7;background:var(--hi);color:#10152c;font-size:18px}.kb .g{background:#1fbf70}.kb .y{background:#f0b400;color:#241a00}.kb .x{background:rgba(255,255,255,.05);color:#7d88ad}
+/* higher or lower */
+.hl{position:fixed;inset:0;display:grid;grid-template-rows:1fr 1fr}.half{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;overflow:hidden}.half:nth-child(1){background:linear-gradient(160deg,#1c55e6,#0a2270);padding-top:76px}.half:nth-child(2){background:linear-gradient(340deg,#d0124f,#5c0628)}
+.half .who{font:800 clamp(32px,10vw,46px)/.95 var(--d);text-wrap:balance}.half .num{font:800 clamp(72px,24vw,116px)/.85 var(--d);color:var(--hi);font-variant-numeric:tabular-nums;margin-top:8px}.half .un{font:700 18px var(--c);opacity:.85}
+.half.in{animation:inup .5s cubic-bezier(.2,1.2,.4,1)}@keyframes inup{from{transform:translateY(100%)}}.half.lift{animation:shup .5s cubic-bezier(.2,1.2,.4,1)}@keyframes shup{from{transform:translateY(100%)}}
+.vs{position:absolute;left:50%;top:50%;z-index:3;width:84px;height:84px;margin:-42px;border-radius:50%;background:#fff;color:#10152c;display:grid;place-items:center;font:800 34px var(--d);box-shadow:0 0 0 8px rgba(5,8,23,.55);transition:background .2s,color .2s}.vs.ok{background:var(--ok)}.vs.no{background:#10152c;color:var(--no)}
+.pickb{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:400px;margin-top:18px}.hl .hudw{position:absolute;z-index:4;left:0;right:0;top:0;max-width:480px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px 0}
+/* guess */
+.scan{position:relative;align-self:center;width:min(70vw,290px);aspect-ratio:1;border-radius:26px;overflow:hidden;background:#0c1434;margin:0 auto 14px;box-shadow:0 0 0 4px rgba(255,255,255,.16)}.scan img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;transition:filter .8s,transform .8s;transform:scale(1.12)}.scan:after{content:"";position:absolute;left:0;right:0;height:26%;background:linear-gradient(transparent,rgba(46,229,138,.55));border-bottom:3px solid var(--ok);animation:scan 2.4s linear infinite}@keyframes scan{from{top:-28%}to{top:102%}}.scan.done:after{display:none}.scan.done img{transform:none}.scan .q{position:absolute;inset:0;display:grid;place-items:center;font:800 170px var(--d);color:rgba(255,255,255,.2)}
+.clues{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}.clue{min-height:62px;border-radius:12px;background:var(--pn);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:800 22px/1 var(--d);padding:8px 4px}.clue small{font:700 13px var(--c);color:var(--mut);margin-bottom:4px}.clue.new{animation:turn .5s both;background:var(--hi);color:#10152c}.clue.new small{color:#10152c}.clue.lock{color:var(--mut)}
+/* elevens */
+.pitch{position:relative;width:100%;aspect-ratio:10/11.2;border-radius:20px;overflow:hidden;background:repeating-linear-gradient(#16924f 0 12.5%,#128146 12.5% 25%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.4);display:grid;grid-template-rows:repeat(4,1fr);padding:8px 4px}
+.pitch:before{content:"";position:absolute;left:50%;bottom:-14%;width:34%;aspect-ratio:1;border:3px solid rgba(255,255,255,.35);border-radius:50%;transform:translate(-50%,-196%)}.pitch:after{content:"";position:absolute;left:24%;right:24%;bottom:0;height:17%;border:3px solid rgba(255,255,255,.35);border-bottom:0}
+.ln{display:flex;justify-content:space-evenly;align-items:center;position:relative;z-index:1}.sh{border:0;background:none;padding:0;width:19%;display:flex;flex-direction:column;align-items:center;gap:3px;font:700 14px/1 var(--c);color:#fff}.sh svg{width:46px;height:42px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.3))}.sh span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(5,8,23,.72);border-radius:6px;padding:3px 6px}.sh.e{opacity:.5}.sh.new{animation:fall .5s cubic-bezier(.2,1.5,.4,1)}@keyframes fall{from{transform:translateY(-130px) scale(1.5);opacity:0}}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0 10px}.tabs button{height:48px;border:0;border-radius:12px;background:var(--pn);font:700 17px var(--c)}.tabs button[aria-pressed=true]{background:#fff;color:#10152c}
+.men{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.man{min-height:56px;border:0;border-radius:13px;background:var(--pn);display:flex;align-items:center;gap:10px;padding:8px 10px;text-align:left;font:700 17px/1.05 var(--c);transition:transform .08s,background .2s}.man:active{transform:scale(.95)}.man u{flex:none;width:36px;height:36px;border-radius:9px;background:rgba(255,255,255,.14);display:grid;place-items:center;text-decoration:none;font:800 19px var(--d)}.man small{display:block;color:var(--mut);font-size:14px;margin-top:3px}.man.on{background:var(--hi);color:#10152c}.man.on small,.man.on u{color:#10152c}
+.stick{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));margin-top:auto}
+</style>
+</head>
+<body><main id="m"></main>
+<script src="arcade.js"></script>
+<script>
+'use strict';
+const SERVER = 'https://cule-live.yellowlion2023.workers.dev';
+const QUIZ = [
+  ['What year was FC Barcelona founded?', ['1899', '1902', '1888', '1910'], 0],
+  ['Who founded FC Barcelona?', ['Joan Gamper', 'Johan Cruyff', 'Josep Suñol', 'Agustí Montal'], 0],
+  ["What is the club's motto?", ['Més que un club', 'Visca Catalunya', 'Força Barça', 'Som una pinya'], 0],
+  ['What is the name of Barça\'s famous youth academy?', ['La Masia', 'La Fábrica', 'De Toekomst', 'Clairefontaine'], 0],
+  ["Who is Barça's all-time top scorer?", ['Lionel Messi', 'César Rodríguez', 'László Kubala', 'Luis Suárez'], 0],
+  ['How many Champions League / European Cups has Barça won?', ['5', '3', '4', '6'], 0],
+  ['Who scored the winner in the 1992 European Cup final at Wembley?', ['Ronald Koeman', 'Hristo Stoichkov', 'Michael Laudrup', 'Pep Guardiola'], 0],
+  ['Which coach won the sextuple in 2009?', ['Pep Guardiola', 'Frank Rijkaard', 'Tito Vilanova', 'Luis Enrique'], 0],
+  ['Which coach won the treble in 2015?', ['Luis Enrique', 'Pep Guardiola', 'Ernesto Valverde', 'Gerardo Martino'], 0],
+  ['How many trophies did Barça win in 2009?', ['6', '3', '5', '4'], 0],
+  ['What was the score of the famous comeback vs PSG in 2017?', ['6-1', '4-0', '5-1', '3-0'], 0],
+  ['What were Messi, Suárez and Neymar called together?', ['MSN', 'BBC', 'MNS', 'The Trident'], 0],
+  ['Who scored the late Stamford Bridge goal in the 2009 semi-final?', ['Andrés Iniesta', 'Xavi', 'Samuel Eto\'o', 'Thierry Henry'], 0],
+  ['Which Barça player won the Ballon d\'Or in 2005?', ['Ronaldinho', 'Deco', "Samuel Eto'o", 'Rivaldo'], 0],
+  ["How many Ballon d'Or awards did Messi win?", ['8', '7', '6', '5'], 0],
+  ['Which legend led the "Dream Team" as coach?', ['Johan Cruyff', 'Louis van Gaal', 'Bobby Robson', 'Terry Venables'], 0],
+  ['What do Barça fans call themselves?', ['Culés', 'Merengues', 'Colchoneros', 'Txuri-urdin'], 0],
+  ["What are Barça's colours called?", ['Blaugrana', 'Rojiblanco', 'Albiceleste', 'Blanquiazul'], 0],
+  ['Which team is Barça\'s rival in El Clásico?', ['Real Madrid', 'Atlético Madrid', 'Espanyol', 'Valencia'], 0],
+  ["What is the name of Barça's club anthem?", ['Cant del Barça', 'Himno del Centenario', 'Els Segadors', 'Hala Madrid'], 0],
+  ['In which year did Barça Femení win their first Champions League?', ['2021', '2019', '2022', '2023'], 0],
+  ['What nationality is coach Hansi Flick?', ['German', 'Austrian', 'Dutch', 'Swiss'], 0],
+  ['Which Brazilian scored the famous solo goal vs Compostela in 1996?', ['Ronaldo', 'Romário', 'Rivaldo', 'Ronaldinho'], 0],
+  ['Which shirt number did Messi wear for most of his Barça career?', ['10', '30', '19', '9'], 0],
+  ["Barça's stadium is called…", ['Spotify Camp Nou', 'Estadi Olímpic', 'Mestalla', 'Santiago Bernabéu'], 0],
+  ['Where did Barça play while Camp Nou was being rebuilt?', ['Montjuïc (Estadi Olímpic)', 'RCDE Stadium', 'Mini Estadi', 'Johan Cruyff Stadium'], 0],
+  ['Which region is Barcelona in?', ['Catalonia', 'Andalusia', 'Valencia', 'Aragon'], 0],
+  ['Which season did Xavi win La Liga as Barça coach?', ['2022–23', '2021–22', '2023–24', '2020–21'], 0],
+  ['Lamine Yamal came through which academy?', ['La Masia', 'Real Madrid Castilla', 'Espanyol', 'Ajax'], 0],
+  ['Who was Barça captain when they won the 2015 Champions League?', ['Xavi', 'Messi', 'Puyol', 'Iniesta'], 0]
+];
+const WORDS = ['PEDRI', 'YAMAL', 'GAVI', 'OLMO', 'KOUNDE', 'CUBARSI', 'MESSI', 'XAVI', 'INIESTA', 'PUYOL', 'NEYMAR', 'SUAREZ', 'BUSQUETS', 'PIQUE', 'ALBA', 'HENRY', 'RIVALDO', 'KOEMAN', 'CRUYFF', 'LAUDRUP', 'RAPHINHA', 'FERMIN', 'VALDES', 'ABIDAL', 'ALVES', 'DECO', 'RONALDO', 'KUBALA', 'GUARDIOLA', 'STOICHKOV'];
+const HLP = [['Lionel Messi', 672], ['Luis Suárez', 198], ['César Rodríguez', 232], ['László Kubala', 194], ['Josep Samitier', 184], ["Samuel Eto'o", 130], ['Rivaldo', 136], ['Ronaldinho', 94], ['Neymar', 105], ['Thierry Henry', 49], ['Johan Cruyff', 60], ['Diego Maradona', 38], ['Romário', 39], ['Hristo Stoichkov', 117], ['Gary Lineker', 42], ['Ronald Koeman', 88], ['Pedro', 99], ['David Villa', 48], ['Zlatan Ibrahimović', 22], ['Antoine Griezmann', 35], ['Ousmane Dembélé', 40], ['Robert Lewandowski', 83], ['Rafael Márquez', 13], ['Carles Puyol', 18], ['Xavi', 85], ['Andrés Iniesta', 57], ['Sergio Busquets', 19], ['Gerard Piqué', 53], ['Luis Figo', 45], ['Patrick Kluivert', 122]];
+let deep = false; // true when the game was opened from this page's list
+const M = $('#m'), KEYC = ['#1B4FD6', '#D31B55', '#E08A00', '#0E8F63'], GOOD = ['#2EE58A', '#fff', '#FFD23F'], POSN = { G: 'Goalkeeper', D: 'Defender', M: 'Midfielder', F: 'Forward' };
+const chip = (t, id = 'chip', cls = '') => `<span class="chip ${cls}" id="${id}">${t}</span>`;
+const rng = [0, 1, 2, 3];
+let run = 0; // changes when you leave a game, so old timers stop
+
+/* ---- the daily questions (same ones as before) ---- */
+function quizToday() { const n = dayNum(), q = QUIZ[n % QUIZ.length], o = rng.map(i => (i + n % 4) % 4); return { q: q[0], opts: o.map(i => q[1][i]), ans: o.indexOf(q[2]) }; }
+const sumOf = s => [...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0);
+function trvQs() { const n = dayNum(), seed = sumOf(dayKey()); return [0, 1, 2, 3, 4].map(k => { const q = QUIZ[(n * 5 + k + seed) % QUIZ.length], o = q[1].map((_, i) => i).sort((a, b) => (a * 7 + seed) % 5 - (b * 7 + seed) % 5); return { q: q[0], opts: o.map(i => q[1][i]), ans: o.indexOf(q[2]) }; }); }
+function duelQs(id) { const seed = sumOf(id); return [0, 1, 2, 3, 4].map(k => { const q = QUIZ[(seed + k * 7) % QUIZ.length], r = (seed + k) % 4, o = q[1].map((_, j) => q[1][(j + r) % 4]); return { q: q[0], opts: o, ans: o.indexOf(q[1][q[2]]) }; }); }
+const optsHTML = o => `<div class="opts">${o.map((t, i) => `<button class="opt" data-i="${i}" style="--i:${i};--k:${KEYC[i]}"><u>${'ABCD'[i]}</u>${esc(t)}</button>`).join('')}</div>`;
+// one question on screen: resolves with { ok, i }
+function askOne(q) {
+  return new Promise(res => { const b = $$('.opt', M); let busy = false; b.forEach((x, i) => snd.play('deal', i));
+    b.forEach(x => x.onclick = async () => { if (busy) return; busy = true; const i = +x.dataset.i, ok = i === q.ans; buzz(15); snd.play('tap');
+      b.forEach(y => { if (y !== x) y.classList.add('dim'); }); await wait(330);
+      if (ok) { x.classList.add('ok'); fx.at(x, GOOD, 46); flash('#2EE58A', .28); buzz(40); } else { x.classList.add('no'); b[q.ans].classList.remove('dim'); b[q.ans].classList.add('ok'); flash('#FF4D67', .35); snd.play('no'); buzz([40, 50, 40]); }
+      res({ ok, i }); }); });
+}
+const endHTML = (big, title, text, btns) => `<div class="endc"><p class="big">${big}</p><h2>${title}</h2><p class="mut">${text}</p></div>${btns}`;
+const back = '<button class="btn" data-hub>More games</button>';
+
+/* ---- 1. daily quiz ---- */
+async function quiz() {
+  world('#7A35E8', '#1B4FD6'); const t = quizToday(), k = 'quiz:' + dayKey(), done = store.get(k, null);
+  M.innerHTML = `${hud('Daily quiz')}<h1 class="ask">${esc(t.q)}</h1>${optsHTML(t.opts)}<div id="after" style="margin-top:18px"></div>`;
+  const after = ok => { $('#after').innerHTML = `<p style="text-align:center">${ok ? 'Correct! New question tomorrow.' : 'Not this time. New question tomorrow.'}</p>${back}`; $('#after').scrollIntoView({ block: 'end', behavior: 'smooth' }); };
+  if (done != null) { $$('.opt', M).forEach((b, i) => { b.disabled = true; b.classList.add(i === t.ans ? 'ok' : i === done ? 'no' : 'dim'); }); return after(done === t.ans); }
+  const r = await askOne(t); store.set(k, r.i); if (r.ok) { snd.play('win'); fx.confetti(110); }
+  xp(k, r.ok ? 10 : 2, { quiz: r.ok ? 1 : 0, day: dayKey() }); await wait(700); if ($('#after')) after(r.ok);
+}
+
+/* ---- 2. trivia run + friend duels ---- */
+async function five(qs, name, tag) {
+  const me = ++run, t0 = Date.now(); let score = 0, streak = 0; const res = [];
+  const clock = setInterval(() => { const c = $('#clk'); if (me !== run) return clearInterval(clock); if (c) c.textContent = ((Date.now() - t0) / 1000).toFixed(1); }, 100);
+  for (let i = 0; i < qs.length; i++) {
+    M.innerHTML = `${hud(name, chip('0.0', 'clk'))}<div class="steps" role="img" aria-label="Question ${i + 1} of ${qs.length}">${qs.map((_, j) => `<i class="${j < i ? (res[j] ? 'ok' : 'no') : j === i ? 'now' : ''}"></i>`).join('')}</div><p class="mut" style="font:700 19px var(--c);text-align:center;margin:0">${tag}Question ${i + 1} of ${qs.length}${streak > 1 ? ` · ${streak} in a row 🔥` : ''}</p><h1 class="ask">${esc(qs[i].q)}</h1>${optsHTML(qs[i].opts)}`;
+    const r = await askOne(qs[i]); if (me !== run) return null; res.push(r.ok); if (r.ok) { score++; streak++; snd.play('ok', streak * 2); if (streak > 2) fx.confetti(40); } else streak = 0;
+    const s = $$('.steps i', M)[i]; if (s) s.className = r.ok ? 'ok' : 'no'; await wait(r.ok ? 700 : 1250); if (me !== run) return null;
+  }
+  clearInterval(clock); return { score, ms: Date.now() - t0 };
+}
+async function trivia() {
+  world('#FF7A00', '#B0124A'); const k = 'trvbest:' + dayKey(), had = store.get(k, null);
+  const show = async (b, fresh) => { M.innerHTML = hud('Trivia run') + endHTML(`<span id="n">0</span><small>/5</small>`, b.score === 5 ? 'Perfect run!' : b.score > 2 ? 'Good run' : 'Tough one', `Finished in ${(b.ms / 1000).toFixed(1)} seconds. New run tomorrow.`, back); if (fresh) { if (b.score > 2) { snd.play('win'); fx.confetti(60 + b.score * 25); } else snd.play('whoosh'); } await count($('#n'), 0, b.score, 700); pop($('.big')); };
+  if (had) return show(had);
+  M.innerHTML = `${hud('Trivia run')}<div class="endc"><p class="big" style="color:var(--hi)">5</p><h2>Five questions, one run a day</h2><p class="mut">Every right answer is +2 XP. The clock is running, so be quick.</p></div><button class="btn" id="go">Start the run</button>`;
+  $('#go').onclick = async () => { const me = run + 1; for (const n of [3, 2, 1]) { M.innerHTML = `<div class="endc"><p class="big pop" style="color:var(--hi)">${n}</p></div>`; snd.play('tick'); await wait(480); if (run >= me) return; }
+    snd.play('boom'); const r = await five(trvQs(), 'Trivia run', ''); if (!r) return; store.set(k, r); store.set('trvdone:' + dayKey(), r.score); if (r.score) xp(k, r.score * 2); show(r, true); };
+}
+async function duel() {
+  world('#1B4FD6', '#D31B55'); const id = P.get('id') || '', opp = P.get('opp') || 'friend'; if (!id) return hub();
+  M.innerHTML = `${hud('Duel')}<div class="endc"><h2 style="font-size:64px">You</h2><p class="big" style="color:var(--hi);font-size:90px">VS</p><h2 style="font-size:52px;overflow-wrap:anywhere">${esc(opp)}</h2><p class="mut">Same 5 questions for both of you.</p></div><button class="btn" id="go">Start the duel</button>`; snd.play('boom');
+  $('#go').onclick = async () => { const r = await five(duelQs(id), 'Duel', `vs ${esc(opp)} · `); if (!r) return; post({ type: 'duel', id, score: r.score }); M.innerHTML = hud('Duel') + endHTML(`${r.score}<small>/5</small>`, 'Your score is in', `You'll see ${esc(opp)}'s result under Friends & duels when they finish.`, '<button class="btn" data-go="back">Back to Games</button>'); snd.play('win'); fx.confetti(40 + r.score * 25); };
+}
+
+/* ---- 3. Barça Wordle ---- */
+function wdScore(g, a) { const r = Array(g.length).fill('x'), left = {}; [...a].forEach((c, i) => { if (g[i] === c) r[i] = 'g'; else left[c] = (left[c] || 0) + 1; }); [...g].forEach((c, i) => { if (r[i] !== 'g' && left[c]) { r[i] = 'y'; left[c]--; } }); return r; }
+function wordle() {
+  world('#0E9F6E', '#1B4FD6'); const a = WORDS[(dayNum() * 7) % WORDS.length], k = 'wd:' + dayKey(), st = store.get(k, { g: [] }); let cur = '', busy = false; const n = a.length;
+  M.innerHTML = `${hud('Barça Wordle', chip(`<small>TRY</small><span id="try">${Math.min(6, st.g.length + 1)}/6</span>`))}<p class="mut" style="text-align:center">Today's player, surname only. ${n} letters.</p>
+  <div class="wg">${[0, 1, 2, 3, 4, 5].map(r => `<div class="wr">${[...Array(n)].map((_, i) => `<div class="wc" style="--i:${i}"><span></span></div>`).join('')}</div>`).join('')}</div><div id="kb" class="kb"></div>`;
+  const rows = $$('.wr', M), cell = (r, i) => rows[r].children[i];
+  const paint = (r, w, s) => [...w].forEach((c, i) => { cell(r, i).firstChild.textContent = c; if (s) cell(r, i).className = 'wc ' + s[i]; });
+  const keys = () => { const best = {}; st.g.forEach(w => wdScore(w, a).forEach((s, i) => { const o = 'xyg'; if (o.indexOf(s) > o.indexOf(best[w[i]] || '')) best[w[i]] = s; })); $$('#kb [data-k]').forEach(b => { if (best[b.dataset.k]) b.className = best[b.dataset.k]; }); };
+  const over = () => { const won = st.g.includes(a); $('#kb').innerHTML = `<p style="text-align:center;font:800 32px/1 var(--d);margin:0">${won ? `Got it in ${st.g.length}!` : `It was ${a}`}</p><p class="mut" style="text-align:center">New player tomorrow.</p>${back}`; };
+  st.g.forEach((w, r) => paint(r, w, wdScore(w, a)));
+  if (st.g.includes(a) || st.g.length >= 6) return over();
+  $('#kb').innerHTML = ['QWERTYUIOP', 'ASDFGHJKL', '>ZXCVBNM<'].map(l => `<div>${[...l].map(c => c === '>' ? '<button class="w" data-w="ok">Enter</button>' : c === '<' ? '<button class="w" data-w="del" aria-label="Delete">⌫</button>' : `<button data-k="${c}">${c}</button>`).join('')}</div>`).join(''); keys();
+  const type = async c => {
+    if (busy) return; const r = st.g.length;
+    if (c === 'del') { if (cur) { cur = cur.slice(0, -1); const x = cell(r, cur.length); x.className = 'wc'; x.firstChild.textContent = ''; snd.play('key'); } return; }
+    if (c !== 'ok') { if (cur.length < n) { const x = cell(r, cur.length); cur += c; x.firstChild.textContent = c; x.className = 'wc f'; snd.play('key'); buzz(8); } return; }
+    if (cur.length < n) { quake(rows[r]); snd.play('no'); say(`Needs ${n} letters`); return; }
+    busy = true; const w = cur, s = wdScore(w, a); cur = ''; st.g.push(w); store.set(k, st);
+    for (let i = 0; i < n; i++) { const x = cell(r, i); x.className = 'wc turn'; setTimeout(() => { x.className = 'wc turn ' + s[i]; snd.play(s[i] === 'g' ? 'ok' : 'flip', i); }, CALM ? 0 : 240); await wait(170); }
+    await wait(420); if (!$('#kb')) return; keys(); busy = false;
+    if (w === a) { rows[r].classList.add('hop'); snd.play('win'); fx.confetti(170); flash('#2EE58A', .35); buzz([40, 60, 120]); xp(k, 10); await wait(900); over(); }
+    else if (st.g.length >= 6) { snd.play('no'); quake(); over(); } else { $('#try').textContent = `${st.g.length + 1}/6`; pop($('#try')); }
+  };
+  $('#kb').onclick = e => { const b = e.target.closest('button'); if (b && (b.dataset.k || b.dataset.w)) type(b.dataset.k || b.dataset.w); };
+  document.onkeydown = e => { if (e.ctrlKey || e.metaKey || !$('#kb [data-k]')) return; if (e.key === 'Enter') { e.preventDefault(); type('ok'); } else if (e.key === 'Backspace') type('del'); else if (/^[a-z]$/i.test(e.key)) type(e.key.toUpperCase()); };
+}
+
+/* ---- 4. higher or lower ---- */
+function higher() {
+  const me = ++run, one = not => { let p; do p = HLP[Math.floor(Math.random() * HLP.length)]; while (p === not); return p; }; let a = one(), b = one(a), n = 0, busy = false; const best = store.get('hl:best', 0);
+  const half = (p, known, cls) => `<div class="half ${cls}"><span class="who">${esc(p[0])}</span>${known ? `<span class="num">${p[1]}</span><span class="un">goals for Barça</span>` : `<div id="hid"><div class="pickb"><button class="btn" data-g="1">▲ Higher</button><button class="btn" data-g="0">▼ Lower</button></div><p class="un" style="margin:14px 0 0">Did he score more or fewer?</p></div>`}</div>`;
+  const draw = first => { M.innerHTML = `<div class="hl">${half(a, true, first ? '' : 'lift')}${half(b, false, 'in')}<div class="vs">VS</div><div class="hudw">${hud('Higher or lower', chip(`<small>STREAK</small><span id="st">${n}</span>`, 'chip', n >= 3 ? 'hot' : ''))}</div></div>`; snd.play('whoosh'); if (n) pop($('#st')); $$('[data-g]', M).forEach(x => x.onclick = () => go(+x.dataset.g)); };
+  async function go(up) {
+    if (busy) return; busy = true; snd.play('tap'); const ok = up ? b[1] >= a[1] : b[1] <= a[1], h = $('#hid');
+    h.innerHTML = '<span class="num" style="display:block">0</span><span class="un">goals for Barça</span>'; const el = $('.num', h); snd.play('rise', .75); await count(el, 0, b[1], 850); if (me !== run || !el.isConnected) return;
+    const v = $('.vs'); v.classList.add(ok ? 'ok' : 'no'); v.textContent = ok ? '✓' : '✕'; pop(v);
+    if (ok) { n++; snd.play('ok', n); fx.at(v, GOOD, 40 + n * 6, 480); buzz(30); if (n % 5 === 0) { fx.confetti(130); snd.play('win'); } await wait(750); if (me !== run) return; a = b; b = one(a); busy = false; return draw(); }
+    snd.play('no'); flash('#FF4D67', .45); quake($('.hl')); buzz([50, 50, 90]); if (n > best) store.set('hl:best', n); if (n) xp('hl:' + Date.now(), Math.min(10, n)); await wait(1500); if (me !== run) return;
+    world('#1B4FD6', '#B0124A'); M.innerHTML = hud('Higher or lower') + endHTML(n, n > best && n ? 'New best streak!' : 'Streak over', `${esc(b[0])} scored ${b[1]}, ${esc(a[0])} scored ${a[1]}. Your best is ${Math.max(best, n)}.`, '<button class="btn" id="again">Play again</button><button class="btn alt" data-hub>More games</button>');
+    if (n > best) { fx.confetti(150); snd.play('win'); } $('#again').onclick = higher;
+  }
+  draw(true);
+}
+
+/* ---- squad and matches, from the same server as the app ---- */
+const jget = async u => { const r = await fetch(u); if (!r.ok) throw Error(r.status); return r.json(); };
+let squadP; const squad = () => squadP ||= (async () => {
+  const j = await jget(SERVER + '/fd/teams/81'), pos = t => { t = String(t || '').toLowerCase(); return t.includes('goal') ? 'G' : /back|defen/.test(t) ? 'D' : t.includes('mid') ? 'M' : 'F'; };
+  const l = (j.squad || []).filter(p => p.name).map(p => ({ id: String(p.id), name: p.name, number: p.shirtNumber ?? null, pos: pos(p.position), age: p.dateOfBirth ? Math.floor((Date.now() - Date.parse(p.dateOfBirth)) / 315576e5) : null, goals: 0, assists: 0 }));
+  await Promise.all(['PD', 'CL'].map(async c => { try { (await jget(`${SERVER}/fd/competitions/${c}/scorers?limit=200`)).scorers.forEach(s => { const p = l.find(x => x.id === String(s.player?.id)); if (p) { p.goals += s.goals || 0; p.assists += s.assists || 0; } }); } catch (e) {} }));
+  return l;
+})().catch(e => { squadP = null; throw e; });
+const nw = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2);
+async function photo(name) {
+  const w = nw(name);
+  try { const j = await jget('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&generator=search&gsrlimit=3&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=400&gsrsearch=' + encodeURIComponent(name + ' footballer Barcelona')); const p = Object.values(j.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0)).find(p => /football|soccer/i.test(p.description || '') && nw(p.title).some(x => w.includes(x))); if (p?.thumbnail) return p.thumbnail.source; } catch (e) {}
+  try { const l = (await jget(SERVER + '/tsdb/searchplayers.php?p=' + encodeURIComponent(name))).player || [], p = l.find(x => /barcelona/i.test(x.strTeam || '')); return p ? p.strCutout || p.strThumb : null; } catch (e) { return null; }
+}
+const loading = n => { M.innerHTML = `${hud(n)}<div class="endc"><h2 class="pop">Loading the squad…</h2></div>`; };
+const failed = (n, again, t = "Couldn't load the squad. Check your internet.") => { M.innerHTML = `${hud(n)}<div class="endc"><h2>${t}</h2></div><button class="btn" id="again">Try again</button>`; $('#again').onclick = again; };
+
+/* ---- 5. guess the player ---- */
+async function guess() {
+  world('#0E9F6E', '#0A3D8F', '#FFD23F'); const me = ++run; loading('Guess the player'); let l; try { l = await squad(); if (l.length < 4) throw 0; } catch (e) { return me === run && failed('Guess the player', guess); } if (me !== run) return;
+  const n = dayNum(), ans = l[(n * 13) % l.length], oth = l.filter(p => p !== ans), o = [ans]; for (let i = 0; o.length < 4 && i < 50; i++) { const x = oth[(n * 7 + i * 5) % oth.length]; if (!o.includes(x)) o.push(x); }
+  const opts = o.map((p, i) => [p, (i * 37 + n) % 11]).sort((x, y) => x[1] - y[1]).map(x => x[0]), k = 'gp:' + dayKey(), st = store.get(k, { w: [] }); st.w = st.w.map(String);
+  const clue = [['Position', POSN[ans.pos]], ans.number != null ? ['Shirt', ans.number] : ['Age', ans.age ?? '?'], ['Starts with', ans.name[0]]], won = () => st.w.includes(ans.id), done = () => won() || st.w.length >= 3;
+  M.innerHTML = `${hud('Guess the player', chip(`<small>TRIES</small><span id="tr"></span>`))}<div class="scan" id="sc"><div class="q">?</div></div><div class="clues"></div>${optsHTML(opts.map(p => p.name))}<div id="after"></div>`;
+  const paint = fresh => { const w = st.w.length, d = done(); $('#tr').textContent = d ? 0 : 3 - w; $('.clues').innerHTML = clue.map(([t, v], i) => i <= w || d ? `<div class="clue ${fresh && i === w ? 'new' : ''}"><small>${t}</small>${esc(v)}</div>` : `<div class="clue lock"><small>Clue ${i + 1}</small>🔒</div>`).join(''); const im = $('#sc img'); if (im) im.style.filter = `blur(${d ? 0 : [20, 12, 6][w]}px)`; $('#sc').classList.toggle('done', d);
+    $$('.opt', M).forEach((b, i) => { const id = opts[i].id; b.disabled = d || st.w.includes(id); if (id === ans.id && d) b.className = 'opt ok'; else if (st.w.includes(id)) b.className = 'opt no'; else if (d) b.className = 'opt dim'; });
+    if (d) $('#after').innerHTML = `<p style="text-align:center;margin:16px 0">${won() ? 'Correct!' : 'Out of tries.'} New player tomorrow.</p>${back}`; };
+  paint(); photo(ans.name).then(u => { if (!u || me !== run) return; const im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.style.filter = 'blur(20px)'; im.onload = () => { if (me === run) { $('#sc').append(im); paint(); } }; im.src = u; });
+  $$('.opt', M).forEach((b, i) => b.onclick = async () => { if (done() || st.w.includes(opts[i].id)) return; st.w.push(opts[i].id); store.set(k, st); snd.play('tap'); const ok = won(); paint(!ok); if (ok) { snd.play('win'); fx.at($('#sc'), GOOD, 90, 620); fx.confetti(130); flash('#fff', .6); buzz([40, 60, 120]); xp(k, [10, 6, 3][st.w.length - 1]); } else { snd.play('no'); quake($('#sc')); flash('#FF4D67', .3); buzz([40, 40]); } if (done()) { await wait(500); $('#after')?.scrollIntoView({ block: 'end', behavior: 'smooth' }); } });
+}
+
+/* ---- 6 + 7. the two elevens ---- */
+const shirt = (n, gk) => `<svg viewBox="0 0 46 42" aria-hidden="true"><path d="M14 2 2 9l5 10 5-3v24h22V16l5 3 5-10L32 2c-2 5-16 5-18 0z" fill="${gk ? '#FFD23F' : '#1B4FD6'}"/>${gk ? '' : '<path d="M16 6h5v34h-5zM26 6h5v34h-5z" fill="#C11249"/>'}<text x="23" y="29" text-anchor="middle" font-family="Big Shoulders Display" font-weight="800" font-size="17" fill="${gk ? '#10152c' : '#fff'}">${n ?? ''}</text></svg>`;
+const short = n => n.split(' ').pop();
+async function eleven(cfg) {
+  const me = ++run; loading(cfg.name); let l; try { l = await squad(); if (!l.length) throw 0; } catch (e) { return me === run && failed(cfg.name, () => eleven(cfg)); } if (me !== run) return;
+  let sel = (cfg.load() || []).map(String).filter(id => l.some(p => p.id === id)), tab = 'G', fresh = null; const by = id => l.find(p => p.id === id), cnt = p => sel.filter(id => by(id).pos === p).length;
+  const paint = () => {
+    const pts = sel.reduce((a, id) => a + by(id).goals * 4 + by(id).assists * 3, 0), full = sel.length === 11, y = scrollY;
+    M.innerHTML = `${hud(cfg.name, chip(cfg.points ? `<small>PTS</small><span id="pt">${pts}</span>` : `<span>${sel.length}/11</span>`, 'chip', full ? 'hot' : ''))}<p class="mut">${cfg.help}</p>
+    <div class="pitch">${['F', 'M', 'D', 'G'].map(ps => { const g = sel.filter(id => by(id).pos === ps), need = cfg.points ? cfg.lim[ps] : Math.max(g.length, sel.length >= 11 ? 0 : cfg.shape[ps]); return `<div class="ln">${[...Array(need)].map((_, i) => g[i] ? `<button class="sh ${g[i] === fresh ? 'new' : ''}" data-id="${g[i]}" aria-label="Remove ${esc(by(g[i]).name)}">${shirt(by(g[i]).number, ps === 'G')}<span>${esc(short(by(g[i]).name))}</span></button>` : `<button class="sh e" data-t="${ps}" aria-label="Pick a ${POSN[ps].toLowerCase()}">${shirt('+', ps === 'G')}</button>`).join('')}</div>`; }).join('')}</div>
+    <div class="tabs">${['G', 'D', 'M', 'F'].map(p => `<button data-t="${p}" aria-pressed="${p === tab}">${{ G: 'GK', D: 'DEF', M: 'MID', F: 'FWD' }[p]} ${cnt(p)}${cfg.points ? '/' + cfg.lim[p] : ''}</button>`).join('')}</div>
+    <div class="men">${l.filter(p => p.pos === tab).sort((a, b) => cfg.points ? b.goals * 4 + b.assists * 3 - a.goals * 4 - a.assists * 3 : (a.number ?? 99) - (b.number ?? 99)).map(p => `<button class="man ${sel.includes(p.id) ? 'on' : ''}" data-id="${p.id}" aria-pressed="${sel.includes(p.id)}"><u>${p.number ?? '·'}</u><span>${esc(p.name)}${cfg.points ? `<small>${p.goals}G ${p.assists}A</small>` : ''}</span></button>`).join('')}</div>
+    ${cfg.save ? `<div class="stick"><button class="btn" id="sv" ${full ? '' : 'disabled'}>${full ? 'Save my XI' : `Pick ${11 - sel.length} more`}</button></div>` : ''}`;
+    scrollTo(0, y); fresh = null;
+    $$('[data-t]', M).forEach(b => b.onclick = () => { tab = b.dataset.t; snd.play('tap'); paint(); });
+    $$('[data-id]', M).forEach(b => b.onclick = () => { const id = b.dataset.id, p = by(id);
+      if (sel.includes(id)) { sel = sel.filter(x => x !== id); snd.play('drop'); } else {
+        if (sel.length >= 11) { snd.play('no'); quake($('.pitch')); return say('Your XI is full. Tap a player to remove him.'); }
+        if (cfg.points && cnt(p.pos) >= cfg.lim[p.pos] || !cfg.points && p.pos === 'G' && cnt('G')) { snd.play('no'); quake($('.pitch')); return say(`No more room for a ${POSN[p.pos].toLowerCase()}`); }
+        sel.push(id); fresh = id; snd.play('ok', sel.length); buzz(15); }
+      if (!cfg.save) cfg.store(sel, l); paint(); if ($('#pt')) pop($('#pt'));
+      if (sel.length === 11 && !cfg.save) { fx.confetti(170); snd.play('win'); say('Your XI is locked in'); } });
+    if ($('#sv')) $('#sv').onclick = () => { cfg.store(sel, l); fx.confetti(170); snd.play('win'); flash('#FFD23F', .4); cfg.save(); };
+  };
+  paint();
+}
+const wk = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function fantasy() { world('#8A3FF0', '#0E9F6E'); const k = 'fxi:' + wk(); eleven({ name: 'Fantasy XI', points: true, lim: { G: 1, D: 4, M: 3, F: 3 }, help: 'This week\'s team. 4 points a goal and 3 an assist, from the season so far.', load: () => store.get(k, []), store: s => store.set(k, s) }); }
+async function predict() {
+  world('#1B4FD6', '#0E9F6E'); const me = ++run; loading('Predict the XI'); let f;
+  try { const y = new Date(), se = y.getMonth() > 5 ? y.getFullYear() : y.getFullYear() - 1; f = (await jget(`${SERVER}/fd/teams/81/matches?season=${se}`)).matches.filter(x => ['SCHEDULED', 'TIMED'].includes(x.status) && Date.parse(x.utcDate) > Date.now()).sort((a, b) => Date.parse(a.utcDate) - Date.parse(b.utcDate))[0]; } catch (e) { return me === run && failed('Predict the XI', predict, "Couldn't load the next match. Check your internet."); }
+  if (me !== run) return; if (!f) return failed('Predict the XI', predict, 'No upcoming match to predict yet.');
+  const home = f.homeTeam.id === 81, o = home ? f.awayTeam : f.homeTeam, k = `pxi:${f.utcDate.slice(0, 10)}-${home ? 'H' : 'A'}`;
+  eleven({ name: 'Predict the XI', shape: { G: 1, D: 4, M: 3, F: 3 }, help: `Who starts ${home ? 'against' : 'away at'} ${esc(o.shortName || o.name)}?${APP ? '' : ' +1 XP for each one you get right.'}`, load: () => store.get(k, {}).ids, store: (s, l) => store.set(k, { ids: s, names: s.map(id => l.find(p => p.id === id).name) }), save: () => { say('Your XI is saved. You can change it until kick-off.'); xp(k, 3); } });
+}
+
+/* ---- the hub ---- */
+const A = {
+  cul: '<g class="a-bob"><path d="M50 14 84 40 50 90 16 40z" fill="#FFD23F"/><path d="M50 14 64 40 50 90 36 40z" fill="#FFF0B0"/><path d="M16 40h68L50 14z" fill="#FFE27A"/></g><g fill="#fff"><path class="a-pulse" d="M86 12l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path class="a-pulse" d="M14 66l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></g>',
+  quiz: '<g class="a-bob"><path d="M34 40c0-22 34-22 34-2 0 14-16 14-16 28" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/><circle cx="52" cy="85" r="8" fill="#FFD23F"/></g>',
+  trivia: '<path class="a-pulse" d="M60 8 26 56h20L38 94l38-52H54z" fill="#FFE27A"/>',
+  wordle: '<g font-family="Big Shoulders Display" font-weight="800" font-size="24" text-anchor="middle" fill="#fff"><g class="a-up"><rect x="14" y="26" width="32" height="34" rx="6" fill="#0b7a45"/><text x="30" y="52">G</text></g><g class="a-dn"><rect x="52" y="26" width="32" height="34" rx="6" fill="#f0b400"/><text x="68" y="52">O</text></g></g>',
+  hl: '<path class="a-up" d="M32 24 50 50H14z" fill="#2EE58A"/><path class="a-dn" d="M66 82 84 56H48z" fill="#FF8CA0"/>',
+  guess: '<g class="a-pulse"><circle cx="52" cy="36" r="17" fill="#fff" opacity=".9"/><path d="M20 92c0-42 64-42 64 0z" fill="#fff" opacity=".9"/></g>',
+  pxi: '<g class="a-bob" transform="translate(12 18) scale(1.7)"><path d="M14 2 2 9l5 10 5-3v24h22V16l5 3 5-10L32 2c-2 5-16 5-18 0z" fill="#fff"/><path d="M16 6h5v34h-5zM26 6h5v34h-5z" fill="#C11249"/></g>',
+  fxi: '<path class="a-spin" d="M50 8l12 27 29 3-22 20 7 29-26-15-26 15 7-29L9 38l29-3z" fill="#FFD23F"/>' };
+const GAMES = {
+  quiz: ['Daily quiz', 'One question', '#8A4BFF', '#4A16B8', quiz, () => store.get('quiz:' + dayKey(), null) != null], trivia: ['Trivia run', '5 against the clock', '#FF9A1F', '#C9410B', trivia, () => !!store.get('trvbest:' + dayKey(), null)],
+  wordle: ['Wordle', "Today's player", '#19B57C', '#08684A', wordle, () => { const g = store.get('wd:' + dayKey(), { g: [] }).g; return g.includes(WORDS[(dayNum() * 7) % WORDS.length]) || g.length > 5; }], hl: ['Higher or lower', () => `Best streak ${store.get('hl:best', 0)}`, '#2B6BFF', '#A60F48', higher, null],
+  guess: ['Guess the player', '3 tries', '#12A3B8', '#0B4C86', guess, () => { const w = store.get('gp:' + dayKey(), { w: [] }); return w.w.length >= 3; }], pxi: ['Predict the XI', 'Next match', '#E02460', '#7A0D35', predict, null], fxi: ['Fantasy XI', "This week's team", '#6C4DFF', '#0C7C58', fantasy, null] };
+function hub() {
+  run++; document.onkeydown = null; world('#1B4FD6', '#B0124A'); scrollTo(0, 0);
+  const cg = store.get('cullion', null), cd = !!cg && cg.day === dayNum() && cg.a.length >= 7, daily = ['quiz', 'trivia', 'wordle'].filter(k => GAMES[k][5]()).length + cd;
+  M.innerHTML = `${hud('')}<h1 class="logo"><span>Culé</span><span>Arcade</span></h1><div class="today"><span>Today ${daily}/4</span><span class="bar"><i style="width:${daily * 25}%"></i></span></div>
+  <div class="grid"><a class="tile wide" href="${link('cullion.html')}" style="--i:0;--x:#C9930A;--y:#6B1033">${cd ? '<span class="done">Done today</span>' : ''}<svg class="art" viewBox="0 0 100 100" aria-hidden="true">${A.cul}</svg><b>One in a<br>Cullion</b><small>The rarer your answer, the bigger the pull</small></a>
+  ${Object.entries(GAMES).map(([k, g], i) => `<button class="tile ${k === 'fxi' ? 'wide' : ''}" data-g="${k}" style="--i:${i + 1};--x:${g[2]};--y:${g[3]}">${g[5] && g[5]() ? '<span class="done">Done today</span>' : ''}<svg class="art" viewBox="0 0 100 100" aria-hidden="true">${A[k]}</svg><b>${g[0]}</b><small>${typeof g[1] === 'function' ? g[1]() : g[1]}</small></button>`).join('')}</div>`;
+  $$('[data-g]', M).forEach(b => b.onclick = () => { snd.play('whoosh'); deep = true; location.hash = b.dataset.g; });
+}
+const toHub = () => { if (deep) { deep = false; history.back(); } else { history.replaceState(null, '', link('arcade.html')); route(); } };
+const leave = () => { if (!post({ type: 'close' })) location.href = './#games'; };
+onBack = () => { if (P.get('g') === 'duel') return leave(); const h = location.hash.slice(1); if (GAMES[h]) toHub(); else leave(); };
+document.addEventListener('click', e => { if (e.target.closest('[data-hub]')) { snd.play('tap'); if (location.hash.slice(1)) toHub(); else hub(); } });
+function route() { if (P.get('g') === 'duel') return duel(); run++; scrollTo(0, 0); const g = GAMES[location.hash.slice(1)]; g ? g[4]() : hub(); }
+addEventListener('hashchange', route);
+if (GAMES[P.get('g')] && !location.hash) history.replaceState(null, '', '#' + P.get('g'));
+route();
+</script>
+</body>
+</html>

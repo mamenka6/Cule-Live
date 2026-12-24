@@ -250,6 +250,17 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // One in a Cullion: one result per signed-in person per day, public, can't be changed afterwards
+    match /cullion/{day}/picks/{uid} {
+      allow read: if true;
+      allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && day.matches('^[0-9]{5}$') && int(day) >= request.time.toMillis() / 86400000 - 1 && int(day) <= request.time.toMillis() / 86400000 + 1
+        && request.resource.data.keys().hasOnly(['a', 's', 'at'])
+        && request.resource.data.a is list && request.resource.data.a.size() <= 10
+        && request.resource.data.s is int && request.resource.data.s >= 0 && request.resource.data.s <= 1000;
+      allow delete: if isAdmin();
+    }
+
     // Fan MVP of the month: one vote per signed-in person per month
     match /mvp/{m}/votes/{uid} {
       allow read: if true;

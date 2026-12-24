@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>One in a Cullion · Culé Live</title>
+<meta name="description" content="Seven Barça questions a day. The rarer your answer, the bigger the pull.">
+<meta name="theme-color" content="#050817">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&display=swap">
+<style>
+.t0{--t:#8B93AB}.t1{--t:#E09A5C}.t2{--t:#D9E4FF}.t3{--t:#38C6FF}.t4{--t:#C77BFF}.t5{--t:#FFD23F}
+h1.ttl{font:800 clamp(66px,22vw,104px)/.8 var(--d);margin:14px 0 14px}h1.ttl span{display:block;animation:drop .5s cubic-bezier(.2,1.5,.4,1) both}h1.ttl span+span{color:var(--hi);animation-delay:.12s}
+.fan{position:relative;height:210px;height:170px;margin:14px 0 24px}.fan .mc{position:absolute;left:calc(var(--i)*20%);bottom:0;width:20%;min-width:0;height:138px;border-radius:14px;border:4px solid var(--t);background:linear-gradient(160deg,#1a2450,#0a1030);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transform:translateY(var(--dy)) rotate(var(--r));animation:fanin .6s cubic-bezier(.2,1.4,.4,1) backwards;animation-delay:calc(var(--i)*80ms);font:800 clamp(26px,8vw,34px)/1 var(--d);color:var(--t);box-shadow:0 8px 18px rgba(0,0,0,.4)}.fan .mc small{font:700 14px/1 var(--c);color:#fff;text-align:center}@keyframes fanin{from{transform:rotate(0) translateY(200px)}}
+.q{font:800 clamp(30px,9vw,42px)/1 var(--d);margin:0 0 16px;text-wrap:balance;animation:drop .45s cubic-bezier(.2,1.5,.4,1) both}
+.clock{position:relative;flex:none;width:52px;height:52px}.clock svg{width:52px;height:52px;transform:rotate(-90deg)}.clock circle{fill:none;stroke-width:6;stroke:rgba(255,255,255,.16)}.clock circle+circle{stroke:var(--hi);stroke-dasharray:138;stroke-linecap:round}.clock span{position:absolute;inset:0;display:grid;place-items:center;font:800 23px var(--d)}.clock.low circle+circle{stroke:var(--no)}.clock.low{animation:pls .5s infinite alternate}@keyframes pls{to{transform:scale(1.14)}}
+.steps i[class^=t]{background:var(--t)}
+.in{width:100%;height:64px;border-radius:16px;border:0;background:#fff;color:#10152c;padding:0 18px;font:700 22px var(--c);outline:0;box-shadow:0 6px 0 rgba(0,0,0,.35)}.in::placeholder{color:#66708f}.in:focus{box-shadow:0 0 0 4px var(--hi),0 6px 0 4px rgba(0,0,0,.35)}
+.sug{list-style:none;margin:16px 0 0;padding:0}.sug button{width:100%;text-align:left;min-height:54px;background:var(--pn);border:0;border-left:6px solid var(--hi);border-radius:12px;padding:10px 16px;margin-bottom:8px;font:700 20px var(--c);animation:slide .25s both}.sug button:active{background:#fff;color:#10152c}.sug .none{padding:12px 4px;color:var(--mut)}
+.stage{position:relative;flex:1;min-height:440px;display:grid;place-items:center;perspective:1000px}
+.rays{position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax;opacity:0;pointer-events:none;background:repeating-conic-gradient(from 0deg,var(--t) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 6%,transparent 38%);mask:radial-gradient(circle,#000 6%,transparent 38%)}.rays.on{animation:rin .5s forwards,spin 26s linear infinite}@keyframes rin{to{opacity:var(--ro,.35)}}@keyframes spin{to{transform:rotate(360deg)}}
+.glow{position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px;border-radius:50%;background:radial-gradient(circle,var(--t),transparent 66%);opacity:0;transform:scale(.4);pointer-events:none}.glow.c{transition:opacity 1.2s ease-in,transform 1.2s ease-in;opacity:.85;transform:scale(1.25)}
+.card{position:relative;width:min(66vw,264px);aspect-ratio:5/7;transform-style:preserve-3d;border:0;background:none;padding:0;transform:rotateY(180deg)}
+.card.in1{animation:arrive .55s cubic-bezier(.2,1.4,.4,1) both}@keyframes arrive{from{transform:translateY(90vh) rotateY(180deg) rotateZ(-22deg)}to{transform:rotateY(180deg)}}
+.card.hot{animation:charge .09s linear infinite}@keyframes charge{0%{transform:rotateY(180deg) translate(-3px,2px) rotateZ(-1.2deg) scale(1.03)}50%{transform:rotateY(180deg) translate(3px,-2px) rotateZ(1.2deg) scale(1.05)}100%{transform:rotateY(180deg) translate(-2px,-2px) rotateZ(-.6deg) scale(1.04)}}
+.card.open{animation:open .62s cubic-bezier(.2,1.35,.4,1) both}@keyframes open{0%{transform:rotateY(180deg) scale(1.05)}45%{transform:rotateY(60deg) scale(1.28)}100%{transform:none}}
+.card.idle{animation:float 3.4s ease-in-out infinite alternate}@keyframes float{from{transform:rotateY(-7deg) rotateX(3deg)}to{transform:rotateY(7deg) rotateX(-3deg) translateY(-6px)}}
+.f{position:absolute;inset:0;border-radius:22px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.bk{transform:rotateY(180deg);background:repeating-linear-gradient(90deg,#123E93 0 20%,#8A1239 20% 40%);display:grid;place-items:center;box-shadow:inset 0 0 0 6px #FFD23F}.bk img{width:48%;border-radius:22%;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.ft{background:linear-gradient(165deg,color-mix(in srgb,var(--t) 34%,#0d1534),#0a1030 62%);color:#fff;box-shadow:inset 0 0 0 6px var(--t);display:flex;flex-direction:column;justify-content:space-between;padding:24px 16px 20px;text-align:center}
+.ft:after{content:"";position:absolute;inset:-40% -60%;background:linear-gradient(105deg,transparent 44%,rgba(255,255,255,.5) 50%,transparent 56%);transform:translateX(-60%)}.idle .ft:after{animation:shine 2.8s .2s ease-in-out infinite}@keyframes shine{40%,100%{transform:translateX(60%)}}
+.ft .n{font:800 clamp(32px,9.5vw,42px)/.92 var(--d);overflow-wrap:break-word;text-wrap:balance}.ft .s{font:800 96px/.78 var(--d);color:var(--t);font-variant-numeric:tabular-nums}.ft .s small{font:700 16px/1.1 var(--c);display:block;margin-top:14px;color:#D3DBF5}
+.gem{width:44%;align-self:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.t5 .ft{background:repeating-linear-gradient(90deg,#0B2A66 0 20%,#6d0c30 20% 40%)}
+.ban{position:absolute;left:-16px;right:-16px;top:6px;text-align:center;font:800 clamp(42px,13vw,64px)/.9 var(--d);color:var(--t);z-index:4;opacity:0;text-shadow:0 5px 0 rgba(0,0,0,.45)}.ban.on{animation:slam .42s cubic-bezier(.2,1.6,.4,1) forwards}@keyframes slam{from{opacity:0;transform:scale(2.7) rotate(-9deg)}to{opacity:1;transform:rotate(-3deg)}}
+.late{opacity:0;transform:translateY(20px);transition:opacity .35s,transform .35s;pointer-events:none}.late.on{opacity:1;transform:none;pointer-events:auto}
+.also{background:var(--pn);border-radius:16px;padding:12px 16px;margin-bottom:14px}.also p{margin:0}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:20px 0}.mini i{aspect-ratio:5/7;border-radius:7px;background:var(--t);display:grid;place-items:center;font:800 19px var(--d);font-style:normal;color:#0a1030;animation:rise .45s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--i)*90ms)}@keyframes rise{from{opacity:0;transform:translateY(60px) rotate(14deg)}}
+h2{font:800 30px/1 var(--d);margin:30px 0 8px}
+.rows{list-style:none;margin:0;padding:0}.rows li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--ln)}.rows b{min-width:0;overflow-wrap:anywhere}.rows .p{font:800 24px/1 var(--d);font-variant-numeric:tabular-nums;color:var(--t,var(--ink))}.rows small{color:var(--mut);grid-column:1/-1}.rows .me{background:var(--hi);color:#10152c;border-radius:10px;padding:12px}.rows .me .p{color:#10152c}
+</style>
+</head>
+<body><main id="m"><p class="mut">Loading today's questions…</p></main>
+<script src="arcade.js"></script>
+<script>
+'use strict';
+const DB = 'https://firestore.googleapis.com/v1/projects/cule-live/databases/(default)/documents';
+const DAY = Math.floor(Date.now() / 864e5); // same day number as the other daily games
+const TIERS = [[95, 'One in a Cullion'], [85, 'Deep pull'], [70, 'Rare pull'], [40, 'Good pull'], [1, 'Common pull'], [0, 'No pull']];
+const tier = s => { const i = TIERS.findIndex(([m]) => s >= m); return { n: TIERS[i][1], c: 5 - i }; };
+const TC = ['#8B93AB', '#E09A5C', '#D9E4FF', '#38C6FF', '#C77BFF', '#FFD23F'], WORLD = [['#27304F', '#141a33'], ['#7a4a22', '#27304F'], ['#5b6fa8', '#1B4FD6'], ['#0a86d8', '#1B4FD6'], ['#8A3FF0', '#4a16b8'], ['#C9930A', '#B0124A']];
+const EMO = ['⬛', '🟫', '⬜', '🟦', '🟪', '🟨'];
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, ' ').trim();
+let B, QS, G, free = false, counts = {}, total = 0, tick = 0, busy = false;
+
+/* ---- scoring: starter guesses first, then what fans really answer takes over ---- */
+function shares(q) {
+  const K = 30, c = free ? {} : (counts[q.id] || {}), n = Object.values(c).reduce((a, b) => a + b, 0);
+  return q.a.map(([name, p]) => [name, (p * K + (c[name] || 0)) / (K + n)]);
+}
+function scoreAll(q) { // most common answer 10, rarest 100
+  const s = shares(q).map(([n, p]) => [n, (1 - p) ** 2]), lo = Math.min(...s.map(x => x[1])), hi = Math.max(...s.map(x => x[1]));
+  return s.map(([n, v]) => [n, hi === lo ? 100 : Math.round(10 + 90 * ((v - lo) / (hi - lo)) ** 1.6)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+const scoreOf = (q, name) => (scoreAll(q).find(x => x[0] === name) || [0, 0])[1];
+
+/* ---- other fans' answers (public, no sign-in needed) ---- */
+let picks = [];
+async function loadPicks() {
+  try {
+    const r = await fetch(`${DB}/cullion/${DAY}/picks?pageSize=300`, { cache: 'no-store' }); if (!r.ok) return false;
+    const j = await r.json();
+    picks = (j.documents || []).map(d => ({ uid: d.name.split('/').pop(), s: +(d.fields.s?.integerValue || 0), a: (d.fields.a?.arrayValue?.values || []).map(v => v.stringValue || '') }));
+    counts = {}; QS_DAY.forEach((q, i) => { const c = counts[q.id] = {}; const ok = new Set(q.a.map(x => x[0])); picks.forEach(p => { const n = p.a[i]; if (ok.has(n)) c[n] = (c[n] || 0) + 1; }); });
+    return true;
+  } catch (e) { return false; }
+}
+async function nameOf(uid) { try { const r = await fetch(`${DB}/profiles/${uid}`); return (await r.json()).fields.displayName.stringValue; } catch (e) { return 'A fan'; } }
+
+/* ---- saving your result ---- */
+async function save() {
+  const a = G.a.map(x => x.ok ? x.n : ''), s = G.a.reduce((t, x) => t + x.s, 0), xp = Math.min(20, Math.max(1, Math.round(s / 35)));
+  if (APP) { // the app saves it with your account and gives the XP
+    if (window.CuleApp) window.CuleApp.postMessage(JSON.stringify({ type: 'cullion', day: DAY, a, s, xp })); return;
+  }
+  store.set('cullionXp', { day: DAY, xp }); // the Games page adds it
+  try {
+    const v = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-', [ap, au, fs] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(v + n + '.js')));
+    const app = ap.initializeApp(await cfg()), auth = au.getAuth(app); await auth.authStateReady();
+    const u = auth.currentUser; if (!u || u.isAnonymous) { saved('guest'); return; }
+    await fs.setDoc(fs.doc(fs.getFirestore(app), 'cullion', String(DAY), 'picks', u.uid), { a, s, at: Date.now() });
+    saved('ok', u.uid);
+  } catch (e) { saved('off'); }
+}
+async function cfg() { // the web key lives in one place: the main page
+  const t = await (await fetch('index.html')).text(), b = t.match(/const FIREBASE_CONFIG = \{([\s\S]*?)\};/)[1], o = {};
+  for (const m of b.matchAll(/(\w+):\s*'([^']*)'/g)) o[m[1]] = m[2]; return o;
+}
+window.cullionSaved = (st, uid) => saved(st, uid); // the app calls this
+let mine = '', saveState = '';
+async function saved(st, uid) { mine = uid || mine; saveState = st; if (st === 'ok') { G.sent = 1; keep(); } if ($('#lb')) board(); }
+
+/* ---- screens ---- */
+const keep = () => { if (!free) store.set('cullion', G); };
+onBack = () => { clearInterval(tick); if (/arcade\.html/.test(document.referrer) && history.length > 1) history.back(); else location.replace(link('arcade.html')); };
+const chip = () => `<span class="chip" id="chip"><small>PTS</small><span id="pt">${sum()}</span></span>`;
+const sum = () => G.a.reduce((t, x) => t + x.s, 0);
+function home() {
+  const done = G.a.length >= QS.length; world('#1B4FD6', '#B0124A');
+  $('#m').innerHTML = `${hud('')}<h1 class="ttl"><span>One in a</span><span>Cullion</span></h1>
+  <div class="fan" role="img" aria-label="Pulls from common to One in a Cullion">${[[1, 'Common', '1+'], [2, 'Good', '40+'], [3, 'Rare', '70+'], [4, 'Deep', '85+'], [5, 'Cullion', '95+']].map(([t, n, p], i) => `<div class="mc t${t}" style="--i:${i};--r:${(i - 2) * 5}deg;--dy:${-[0, 10, 18, 24, 34][i]}px">${p}<small>${n}</small></div>`).join('')}</div>
+  <p style="font-size:18px">Name a right answer nobody else thinks of. ${QS.length} questions, ${B.secs} seconds each, one try.</p>
+  <p class="sm mut">Men's first team, official games, 2004–05 to 2024–25, unless the question says something else.</p>
+  <button class="btn" id="go" style="margin-top:auto">${done ? "See today's result" : G.a.length || G.t0 ? 'Carry on' : "Start today's seven"}</button>`;
+  $('#go').onclick = () => { snd.play('boom'); done ? end() : ask(); };
+}
+const pips = i => `<div class="steps" role="img" aria-label="Question ${Math.min(i + 1, QS.length)} of ${QS.length}">${QS.map((_, k) => `<i class="${k < G.a.length ? 't' + tier(G.a[k].s).c : k === i ? 'now' : ''}"></i>`).join('')}</div>`;
+function ask() {
+  const i = G.a.length, q = QS[i]; if (!q) return end(); world('#1B4FD6', '#B0124A');
+  if (!G.t0) { G.t0 = Date.now(); keep(); }
+  busy = false;
+  $('#m').innerHTML = `${hud(`Question ${i + 1}`, chip())}${pips(i)}<div style="display:flex;gap:14px;align-items:flex-start"><p class="q" style="flex:1">${esc(q.q)}</p><div class="clock"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="26" r="22"/></svg><span></span></div></div>
+  <input class="in" id="in" type="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Your answer" placeholder="Type a name, then tap it"><ul class="sug" id="sug"></ul>`;
+  const inp = $('#in'), list = B[q.k].map(n => [n, norm(n)]); snd.play('whoosh');
+  inp.focus();
+  inp.oninput = () => {
+    const w = norm(inp.value).split(' ').filter(Boolean), box = $('#sug'); snd.play('key');
+    if (w.join('').length < 2) { box.innerHTML = ''; return; }
+    const hit = list.filter(([, k]) => { const t = k.split(' '); return w.every(x => t.some(y => y.startsWith(x))); }).slice(0, 6);
+    box.innerHTML = hit.length ? hit.map(([n]) => `<li><button type="button">${esc(n)}</button></li>`).join('') : '<li class="none">No name like that. Check the spelling.</li>';
+    box.querySelectorAll('button').forEach((b, k) => b.onclick = () => answer(hit[k][0]));
+  };
+  inp.onkeydown = e => { if (e.key === 'Enter') { const b = $('#sug').querySelectorAll('button'); if (b.length === 1) b[0].click(); } };
+  clearInterval(tick); let lastS = 99;
+  const ck = $('.clock'), ring = $$('.clock circle')[1], num = $('.clock span'), go = () => { if (!ck.isConnected) return clearInterval(tick); const ms = B.secs * 1000 - (Date.now() - G.t0), left = ms / (B.secs * 1000); if (left <= 0) return answer(''); ring.style.strokeDashoffset = 138 * (1 - left); const s = Math.ceil(ms / 1000); if (s !== lastS) { lastS = s; num.textContent = s; ck.classList.toggle('low', s <= 6); if (s <= 6) { snd.play('tick'); buzz(12); } } };
+  tick = setInterval(go, 100); go();
+}
+function answer(name) {
+  if (busy) return; busy = true; clearInterval(tick); document.activeElement?.blur();
+  const i = G.a.length, q = QS[i], s = name ? scoreOf(q, name) : 0;
+  G.a.push({ n: name, s, ok: s > 0 }); G.t0 = 0; keep(); reveal(i);
+}
+async function reveal(i) {
+  const q = QS[i], x = G.a[i], t = tier(x.s), rare = scoreAll(q).filter(r => r[0] !== x.n).slice(0, 3).map(r => r[0]), last = i === QS.length - 1;
+  const n = Object.values(counts[q.id] || {}).reduce((a, b) => a + b, 0);
+  const line = !x.n ? 'Time ran out' : !x.ok ? 'Not a right answer' : !free && n >= 5 ? `${Math.max(1, Math.round((counts[q.id][x.n] || 0) / n * 100))}% of fans said this` : 'out of 100';
+  world('#141d45', '#0a0f26');
+  $('#m').innerHTML = `${hud(`Question ${i + 1}`, `<span class="chip" id="chip"><small>PTS</small><span id="pt">${sum() - x.s}</span></span>`)}${pips(-1)}<div class="stage t${t.c}"><div class="rays" style="--ro:${[0, .1, .18, .3, .42, .6][t.c]}"></div><div class="glow"></div><div class="ban" id="ban">${t.n}</div>
+  <div class="card in1" id="cd"><div class="f bk"><img src="icon-192.png" alt=""></div><div class="f ft"><span class="n">${esc(x.n || 'No answer')}</span><svg class="gem" viewBox="0 0 100 86" aria-hidden="true"><path d="M22 0h56l22 28-50 58L0 28z" fill="var(--t)"/><path d="M50 0 32 28l18 58 18-58z" fill="#fff" opacity=".45"/><path d="M0 28h100L78 0H22z" fill="#fff" opacity=".28"/></svg><span class="s"><span id="sc">0</span><small>${line}</small></span></div></div></div>
+  <div class="late" id="lt"><div class="also"><p class="sm mut">Rarest answers</p><p><b>${rare.map(esc).join(', ')}</b></p></div><button class="btn" id="nx">${last ? 'See my result' : 'Next question'}</button></div>`;
+  scrollTo(0, 0); $('#nx').onclick = () => { snd.play('tap'); last ? end(true) : ask(); };
+  const cd = $('#cd'), alive = () => cd.isConnected; let skip = false; $('.stage').onclick = () => { skip = true; };
+  const hold = async ms => { for (let k = 0; k < ms && !skip && alive(); k += 40) await wait(40); };
+  snd.play('whoosh'); await hold(620); if (!alive()) return;
+  // the better the pull, the longer it charges
+  const ch = [260, 420, 650, 950, 1250, 1600][t.c]; cd.className = 'card hot'; $('.glow').style.transitionDuration = ch + 'ms'; $('.glow').classList.add('c'); if (x.ok) snd.play('rise', ch / 1000); buzz(t.c > 2 ? [20, 60, 20, 60, 20, 60, 20] : 15); await hold(ch); if (!alive()) return;
+  cd.className = 'card open'; world(...WORLD[t.c]); const cols = [TC[t.c], '#fff', t.c === 5 ? '#D31B55' : TC[t.c]];
+  if (x.ok) { snd.play('boom'); flash(t.c > 3 ? '#fff' : TC[t.c], [0, .15, .3, .5, .75, 1][t.c]); fx.at(cd, cols, [0, 20, 40, 80, 120, 170][t.c], [0, 260, 360, 520, 640, 760][t.c]); buzz(t.c === 5 ? [60, 50, 60, 50, 200] : t.c > 2 ? 80 : 25); } else { snd.play('no'); quake(); buzz([50, 50, 90]); }
+  $('.rays').classList.add('on'); await wait(330); if (!alive()) return; $('#ban').classList.add('on'); snd.play(t.c > 3 ? 'win' : x.ok ? 'ok' : 'drop', t.c * 2); if (t.c > 2) quake($('.stage'));
+  await wait(300); if (!alive()) return; cd.className = 'card idle'; if (t.c > 3) fx.confetti(t.c === 5 ? 230 : 110);
+  count($('#sc'), 0, x.s, 650); await count($('#pt'), sum() - x.s, sum(), 650); if (!alive()) return; pop($('#chip')); if (t.c === 5) setTimeout(() => alive() && fx.confetti(160), 900);
+  $('#lt').classList.add('on'); $('#nx').focus({ preventScroll: true });
+}
+async function end(fresh) {
+  const s = sum(), best = [...G.a].sort((a, b) => b.s - a.s)[0]; world('#1B4FD6', '#B0124A');
+  $('#m').innerHTML = `${hud(free ? 'Practice result' : "Today's result")}<p class="big" style="margin-top:18px"><span id="tt">${fresh ? 0 : s}</span><small> / ${QS.length * 100}</small></p>
+  <div class="mini">${G.a.map((x, i) => `<i class="t${tier(x.s).c}" style="--i:${i}">${x.s}</i>`).join('')}</div>
+  <p style="font-size:18px">${best.s ? `Best pull: <b>${esc(best.n)}</b>, ${tier(best.s).n}.` : 'No pulls today. Tomorrow is a new seven.'}</p>
+  <button class="btn" id="sh">Share my pulls</button><button class="btn alt" id="fr">${free ? 'Another practice round' : 'Practice with random questions'}</button>${free ? '<button class="btn alt" id="td">Back to today</button>' : ''}
+  ${free ? '' : `<h2>Today's top fans</h2><div id="lb"><p class="mut">Loading…</p></div><p class="sm mut" id="nxt" style="margin-top:12px"></p>`}
+  <h2>Your answers</h2><ol class="rows">${QS.map((q, i) => { const x = G.a[i]; return `<li class="t${tier(x.s).c}"><b>${esc(x.n || 'No answer')}</b><span class="p">${x.s}</span><small>${esc(q.q)}</small></li>`; }).join('')}</ol>`;
+  scrollTo(0, 0);
+  $('#sh').onclick = share; $('#fr').onclick = practice; if (free) $('#td').onclick = () => { free = false; QS = QS_DAY; G = load(); G.a.length >= QS.length ? end() : home(); };
+  if (fresh) { snd.play('rise', .9); count($('#tt'), 0, s, 1100).then(() => { if (!$('#tt')) return; pop($('.big')); snd.play(s > 300 ? 'win' : 'ok'); if (s > 200) fx.confetti(Math.min(230, s / 3)); }); }
+  if (free) return;
+  if (!G.sent) save(); else saveState = 'ok';
+  board();
+  const ms = (DAY + 1) * 864e5 - Date.now(); $('#nxt').textContent = ms > 0 ? `New questions in ${Math.floor(ms / 36e5)}h ${Math.floor(ms / 6e4) % 60}m.` : 'New questions are ready. Open the game again.';
+}
+async function board() {
+  const ok = await loadPicks(), el = $('#lb'); if (!el) return;
+  const list = [...picks].sort((a, b) => b.s - a.s).slice(0, 10), nm = await Promise.all(list.map(p => nameOf(p.uid))); if (!$('#lb')) return;
+  const note = saveState === 'guest' ? '<p class="sm mut">Sign in to Culé Live to get on this list and earn XP.</p>' : saveState === 'off' ? "<p class=\"sm mut\">Your score couldn't be added to the list, but it's saved on this phone.</p>" : '';
+  $('#lb').innerHTML = (!ok ? '<p class="mut">The list isn\'t available right now.</p>' : list.length ? `<ol class="rows">${list.map((p, i) => `<li class="${p.uid === mine ? 'me' : ''}"><b>${i + 1}. ${esc(nm[i])}</b><span class="p">${p.s}</span></li>`).join('')}</ol>` : '<p class="mut">Nobody is on the list yet today.</p>') + note;
+}
+async function share() {
+  const text = `One in a Cullion 💎 ${sum()}/${QS.length * 100}\n${G.a.map(x => EMO[tier(x.s).c]).join('')}\nhttps://mamenka6.github.io/Cule-Live/cullion.html`;
+  if (APP && window.CuleApp) { window.CuleApp.postMessage(JSON.stringify({ type: 'share', text })); return; }
+  try { if (navigator.share) { await navigator.share({ text }); return; } await navigator.clipboard.writeText(text); $('#sh').textContent = 'Copied'; } catch (e) { if (e.name !== 'AbortError') $('#sh').textContent = "Couldn't share"; }
+}
+function practice() { free = true; const day = new Set(QS_DAY), a = B.q.filter(q => !day.has(q)); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } QS = a.slice(0, B.per); G = { day: DAY, a: [], t0: 0 }; ask(); }
+let QS_DAY;
+function load() { const g = store.get('cullion', null); return g && g.day === DAY && g.ids === QS_DAY.map(q => q.id).join() ? g : { day: DAY, ids: QS_DAY.map(q => q.id).join(), a: [], t0: 0 }; }
+(async () => {
+  try {
+    B = await (await fetch('cullion.json', { cache: 'no-cache' })).json();
+    const days = Math.floor(B.q.length / B.per), d = (DAY % days) * B.per; QS_DAY = QS = B.q.slice(d, d + B.per); G = load();
+    home(); loadPicks();
+  } catch (e) { $('#m').innerHTML = `${hud('')}<p>Couldn't load the questions. Check your internet, then try again.</p><button class="btn" onclick="location.reload()">Try again</button>`; }
+})();
+</script>
+</body>
+</html>

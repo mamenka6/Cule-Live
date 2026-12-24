@@ -2461,7 +2461,7 @@ async function acctChanged() {
   Acct.busy = false; Acct.error = '';
   if (Acct.user) await syncPreds();
   await profLoad();
-  if (!Acct.user) { chatStop(); Chat.msgs = null; }
+  if (!Acct.user) { chatStop(); Chat.msgs = null; Chat.all = null; }
   modWatch();
   acctRefresh(true);
   if (['chat', 'members'].includes(route().name)) { $('#view').dataset.route = ''; render(); }
@@ -4318,15 +4318,22 @@ function chatWatch() {
   Chat.err = '';
   modWatch();
   Chat.unsub = onSnapshot(query(collection(Acct.db, 'chat'), orderBy('at', 'desc'), limit(100)),
-    snap => { const out = []; snap.forEach(d => out.push({ id: d.id, ...d.data() })); Chat.msgs = out.reverse(); chatPaint(); },
+    snap => { const out = []; snap.forEach(d => out.push({ id: d.id, ...d.data() })); Chat.all = out.reverse(); chatToday(); },
     e => { Chat.err = e.code || 'error'; Chat.unsub = null; chatPaint(); });
 }
+// The fan chat starts fresh every day: only messages sent since midnight (on this device's clock) are shown.
+function chatToday() {
+  const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+  Chat.msgs = (Chat.all || []).filter(x => { const d = x.at && x.at.toDate ? x.at.toDate() : x.at ? new Date(x.at) : null; return !d || d >= midnight; });
+  chatPaint();
+}
+setInterval(() => { if (Chat.all && Chat.unsub) chatToday(); }, 60000);
 function chatStop() { if (Chat.unsub) { Chat.unsub(); Chat.unsub = null; } rxStop(); }
 const chatTime = at => { const d = at && at.toDate ? at.toDate() : at ? new Date(at) : null; if (!d) return 'now'; const sameDay = d.toDateString() === new Date().toDateString(); return sameDay ? fmtTime(+d) : `${fmtDay(+d)} ${fmtTime(+d)}`; };
 function chatListHTML() {
   if (Chat.err) return empty(Chat.err === 'permission-denied' ? "The fan chat isn't set up yet." : "The chat can't be loaded right now.");
   if (!Chat.msgs) return '<div class="loading">Loading…</div>';
-  if (!Chat.msgs.length) return empty('No messages yet. Say hi to the other Culés!') + botHTML();
+  if (!Chat.msgs.length) return empty('New day, new chat! Say hi to the other Culés.') + botHTML();
   const me = Acct.user?.uid;
   let prevUid = null;
   return Chat.msgs.filter(m => !isBlocked(m.uid)).map(m => {
@@ -4401,7 +4408,7 @@ async function modAct(kind, arg) {
     if (kind === 'unmute') { await deleteDoc(doc(Acct.db, 'mutes', m.uid)); toast(`@${m.username} can chat again`); }
     if (kind === 'ban' || kind === 'ban-wipe') {
       await setDoc(doc(Acct.db, 'bans', m.uid), { by: me, at: Date.now(), username: m.username || '' });
-      if (kind === 'ban-wipe') await Promise.all((Chat.msgs || []).filter(x => x.uid === m.uid).map(x => deleteDoc(doc(Acct.db, 'chat', x.id)).catch(() => {})));
+      if (kind === 'ban-wipe') await Promise.all((Chat.all || []).filter(x => x.uid === m.uid).map(x => deleteDoc(doc(Acct.db, 'chat', x.id)).catch(() => {})));
       toast(`@${m.username} is banned`);
     }
     if (kind === 'unban') { await deleteDoc(doc(Acct.db, 'bans', m.uid)); toast(`@${m.username} is unbanned`); }
@@ -5624,14 +5631,33 @@ async function pxiSave() {
   store.set(k, { ids: PXI.sel, names }); toast('Your XI is saved'); if (isNew) xpAdd(3); const el = $('#pxi'); if (el) el.outerHTML = await pxiHTML();
 }
 
+/* Games that live in their own page (games.json lists them, so a new one needs no app update) */
+async function moreGamesHTML() {
+  const x = store.get('cullionXp', null); if (x && x.xp && Acct.user && !Acct.user.isAnonymous) { store.set('cullionXp', null); if (store.get('cullionXpDay', 0) !== x.day) { store.set('cullionXpDay', x.day); xpAdd(x.xp).then(() => toast(`💎 +${Math.min(20, x.xp)} XP`)); } }
+  arcXpAdd();
+  try { const l = await (await fetch('games.json', { cache: 'no-cache' })).json(), hex = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#1B4FD6';
+    return `<section class="arc"><a class="arc-top" href="arcade.html"><b>Culé Arcade</b><span>Open all games</span></a><div class="arc-grid">${l.filter(g => /^[\w-]+\.html$/.test(g.url)).map((g, i) => `<a class="arc-t" style="--x:${hex(g.c1)};--y:${hex(g.c2)};--i:${i}" href="${esc(g.url)}${/^\w+$/.test(g.g || '') ? '?g=' + g.g : ''}"><i aria-hidden="true">${esc(g.icon)}</i><b>${esc(g.title)}</b><small>${esc(g.sub)}</small></a>`).join('')}</div></section>
+    <style>.arc-top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;text-decoration:none;color:inherit}.arc-top b{font:800 34px/1 "Big Shoulders Display",sans-serif}.arc-top span{font-weight:700;text-decoration:underline;text-underline-offset:4px}.arc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:8px}.arc-t{position:relative;overflow:hidden;height:150px;border-radius:20px;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff!important;text-decoration:none;background:linear-gradient(150deg,var(--x),var(--y));box-shadow:0 6px 0 rgba(0,0,0,.3);animation:arcin .5s cubic-bezier(.2,1.35,.4,1) both;animation-delay:calc(var(--i)*50ms)}.arc-t:first-child{grid-column:1/-1}.arc-t:active{transform:translateY(5px)}.arc-t i{position:absolute;right:8px;top:6px;font-style:normal;font-size:52px;animation:arcbob 2.2s ease-in-out infinite alternate}.arc-t:first-child i{font-size:92px}.arc-t b{font:800 24px/.95 "Big Shoulders Display",sans-serif;position:relative}.arc-t:first-child b{font-size:38px}.arc-t small{font-weight:600;opacity:.92;margin-top:4px;position:relative}@keyframes arcin{from{opacity:0;transform:translateY(40px) scale(.93)}}@keyframes arcbob{to{transform:translateY(-6px) rotate(7deg)}}@media (prefers-reduced-motion:reduce){.arc-t,.arc-t i{animation:none}}</style>`;
+  } catch (e) { return ''; }
+}
+/* XP won on the arcade page waits in this browser and is added here */
+let arcBusy = false;
+async function arcXpAdd() {
+  const l = store.get('arcXp', []); if (arcBusy || !l.length || !Acct.user || Acct.user.isAnonymous) return; arcBusy = true; store.set('arcXp', []);
+  let n = 0; const old = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+  for (const x of l) { if (!(x.day >= old) || !(x.n > 0)) continue;
+    try { if (x.quiz != null) { const me = await fanMe(); if (!me || me.qday === x.day) continue; await fanSave({ qday: x.day, qpts: (me.qpts || 0) + (x.quiz ? 1 : 0), xp: (me.xp || 0) + Math.min(10, x.n) }); } else await xpAdd(x.n); n += Math.min(20, x.n); } catch (e) {} }
+  arcBusy = false; if (n) toast(`🎮 +${n} XP`);
+}
 async function viewGames() {
   PXI.sel = null;
   const rmp = RM.page ? rmPageHTML() : '';
   if (rmp) return rmp;
   if (!state.squadList || !state.squadList.length) { try { state.squadList = await Data.squad(); } catch (e) { state.squadList = []; } }
-  const [gp, px, fh, lb] = await Promise.all([guessHTML().catch(() => ''), pxiHTML().catch(() => ''), friendsHTML().catch(() => ''), lbHTML().catch(() => '')]);
+  pxiHTML().catch(() => ''); // gives the XP for your last predicted XI once the lineups are out
+  const [mg, fh, lb] = await Promise.all([moreGamesHTML(), friendsHTML().catch(() => ''), lbHTML().catch(() => '')]);
   return `<div><h1 class="page-title">Games</h1><p class="page-sub">New games every day. Earn XP and level up.</p></div>
-    ${streakHTML()}${quizHTML()}${trvHTML()}${fxiHTML()}${rpHTML()}${duelRunHTML()}${lb}${fh}${wordleHTML()}${hlHTML()}${gp}${px}${inviteHTML()}`;
+    ${duelRunHTML()}${mg}${streakHTML()}${rpHTML()}${fh}${lb}${inviteHTML()}`;
 }
 
 /* ===== Trivia run (5 questions, timed) and weekly Fantasy XI draft ===== */

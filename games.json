@@ -1,0 +1,82 @@
+[
+ {
+  "id": "cullion",
+  "title": "One in a Cullion",
+  "sub": "The rarer your answer, the bigger the pull",
+  "icon": "💎",
+  "url": "cullion.html",
+  "g": "",
+  "c1": "#C9930A",
+  "c2": "#6B1033"
+ },
+ {
+  "id": "quiz",
+  "title": "Daily quiz",
+  "sub": "One question",
+  "icon": "❓",
+  "url": "arcade.html",
+  "g": "quiz",
+  "c1": "#8A4BFF",
+  "c2": "#4A16B8"
+ },
+ {
+  "id": "trivia",
+  "title": "Trivia run",
+  "sub": "5 against the clock",
+  "icon": "⚡",
+  "url": "arcade.html",
+  "g": "trivia",
+  "c1": "#FF9A1F",
+  "c2": "#C9410B"
+ },
+ {
+  "id": "wordle",
+  "title": "Wordle",
+  "sub": "Today's player",
+  "icon": "🟩",
+  "url": "arcade.html",
+  "g": "wordle",
+  "c1": "#19B57C",
+  "c2": "#08684A"
+ },
+ {
+  "id": "hl",
+  "title": "Higher or lower",
+  "sub": "Keep the streak going",
+  "icon": "🔥",
+  "url": "arcade.html",
+  "g": "hl",
+  "c1": "#2B6BFF",
+  "c2": "#A60F48"
+ },
+ {
+  "id": "guess",
+  "title": "Guess the player",
+  "sub": "3 tries",
+  "icon": "🕵️",
+  "url": "arcade.html",
+  "g": "guess",
+  "c1": "#12A3B8",
+  "c2": "#0B4C86"
+ },
+ {
+  "id": "pxi",
+  "title": "Predict the XI",
+  "sub": "Next match",
+  "icon": "👕",
+  "url": "arcade.html",
+  "g": "pxi",
+  "c1": "#E02460",
+  "c2": "#7A0D35"
+ },
+ {
+  "id": "fxi",
+  "title": "Fantasy XI",
+  "sub": "This week's team",
+  "icon": "⭐",
+  "url": "arcade.html",
+  "g": "fxi",
+  "c1": "#6C4DFF",
+  "c2": "#0C7C58"
+ }
+]
