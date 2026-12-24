@@ -271,9 +271,9 @@ const GAMES = {
   guess: ['Guess the player', '3 tries', '#12A3B8', '#0B4C86', guess, () => { const w = store.get('gp:' + dayKey(), { w: [] }); return w.w.length >= 3; }], pxi: ['Predict the XI', 'Next match', '#E02460', '#7A0D35', predict, null], fxi: ['Fantasy XI', "This week's team", '#6C4DFF', '#0C7C58', fantasy, null] };
 function hub() {
   run++; document.onkeydown = null; world('#1B4FD6', '#B0124A'); scrollTo(0, 0);
-  const cg = store.get('cullion', null), cd = !!cg && cg.day === dayNum() && cg.a.length >= 7, daily = ['quiz', 'trivia', 'wordle'].filter(k => GAMES[k][5]()).length + cd;
+  const cn = ['cullion1', 'cullion', 'cullion3'].filter(k => { const g = store.get(k, null); return g && g.day === dayNum() && g.a.length >= 7; }).length, cd = cn > 0, daily = ['quiz', 'trivia', 'wordle'].filter(k => GAMES[k][5]()).length + cd;
   M.innerHTML = `${hud('')}<h1 class="logo"><span>Culé</span><span>Arcade</span></h1><div class="today"><span>Today ${daily}/4</span><span class="bar"><i style="width:${daily * 25}%"></i></span></div>
-  <div class="grid"><a class="tile wide" href="${link('cullion.html')}" style="--i:0;--x:#C9930A;--y:#6B1033">${cd ? '<span class="done">Done today</span>' : ''}<svg class="art" viewBox="0 0 100 100" aria-hidden="true">${A.cul}</svg><b>One in a<br>Cullion</b><small>The rarer your answer, the bigger the pull</small></a>
+  <div class="grid"><a class="tile wide" href="${link('cullion.html')}" style="--i:0;--x:#C9930A;--y:#6B1033">${cd ? `<span class="done">${cn} of 3 done</span>` : ''}<svg class="art" viewBox="0 0 100 100" aria-hidden="true">${A.cul}</svg><b>One in a<br>Cullion</b><small>The rarer your answer, the bigger the pull</small></a>
   ${Object.entries(GAMES).map(([k, g], i) => `<button class="tile ${k === 'fxi' ? 'wide' : ''}" data-g="${k}" style="--i:${i + 1};--x:${g[2]};--y:${g[3]}">${g[5] && g[5]() ? '<span class="done">Done today</span>' : ''}<svg class="art" viewBox="0 0 100 100" aria-hidden="true">${A[k]}</svg><b>${g[0]}</b><small>${typeof g[1] === 'function' ? g[1]() : g[1]}</small></button>`).join('')}</div>`;
   $$('[data-g]', M).forEach(b => b.onclick = () => { snd.play('whoosh'); deep = true; location.hash = b.dataset.g; });
 }

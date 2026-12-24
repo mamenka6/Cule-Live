@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>One in a Cullion · Culé Live</title>
-<meta name="description" content="Seven Barça questions a day. The rarer your answer, the bigger the pull.">
+<meta name="description" content="Seven football questions a day, new every day. The rarer your answer, the bigger the pull.">
 <meta name="theme-color" content="#050817">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,6 +39,8 @@ h1.ttl{font:800 clamp(66px,22vw,104px)/.8 var(--d);margin:14px 0 14px}h1.ttl spa
 .mini{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:20px 0}.mini i{aspect-ratio:5/7;border-radius:7px;background:var(--t);display:grid;place-items:center;font:800 19px var(--d);font-style:normal;color:#0a1030;animation:rise .45s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--i)*90ms)}@keyframes rise{from{opacity:0;transform:translateY(60px) rotate(14deg)}}
 h2{font:800 30px/1 var(--d);margin:30px 0 8px}
 .rows{list-style:none;margin:0;padding:0}.rows li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--ln)}.rows b{min-width:0;overflow-wrap:anywhere}.rows .p{font:800 24px/1 var(--d);font-variant-numeric:tabular-nums;color:var(--t,var(--ink))}.rows small{color:var(--mut);grid-column:1/-1}.rows .me{background:var(--hi);color:#10152c;border-radius:10px;padding:12px}.rows .me .p{color:#10152c}
+.lv{display:grid;gap:12px;margin-top:auto;padding-top:8px}.lv button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;text-align:left;min-height:68px;padding:10px 18px;border:0;border-radius:16px;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 30%,#0d1534),#0d1534 75%);box-shadow:inset 0 0 0 3px var(--c),0 6px 0 rgba(0,0,0,.35);color:#fff;animation:slide .4s calc(var(--i)*90ms) both;transition:transform .12s}.lv button:active{transform:translateY(4px)}.lv b{font:800 30px/1 var(--d)}.lv .d{grid-row:2;font-size:15px;line-height:1.2;color:#D3DBF2}.lv .r{grid-row:1/3;grid-column:2;font:700 18px var(--c2,"Barlow Condensed"),sans-serif;font-variant-numeric:tabular-nums}.lv button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.home h1.ttl{font-size:clamp(60px,19vw,92px);margin:4px 0 0}.home .fan{height:122px;margin:12px 0 18px}.home .fan .mc{height:92px;border-width:3px}
 </style>
 </head>
 <body><main id="m"><p class="mut">Loading today's questions…</p></main>
@@ -47,11 +49,14 @@ h2{font:800 30px/1 var(--d);margin:30px 0 8px}
 'use strict';
 const DB = 'https://firestore.googleapis.com/v1/projects/cule-live/databases/(default)/documents';
 const DAY = Math.floor(Date.now() / 864e5); // same day number as the other daily games
+const MODES = { e: ['Easy', 40, 'Big teams and big names', '#19B57C', 1, 'cullion1'], m: ['Medium', 25, 'Bit of everything', '#FFD23F', 0, 'cullion'], h: ['Hard', 20, 'Old squads and deep cuts', '#E02460', 3, 'cullion3'] };
+let mode = 'm';
+const secs = () => MODES[mode][1], setId = (k = mode) => MODES[k][4] ? DAY * 10 + MODES[k][4] : DAY; // each level has its own list of top fans: 208111 easy, 20811 medium, 208113 hard
 const TIERS = [[95, 'One in a Cullion'], [85, 'Deep pull'], [70, 'Rare pull'], [40, 'Good pull'], [1, 'Common pull'], [0, 'No pull']];
 const tier = s => { const i = TIERS.findIndex(([m]) => s >= m); return { n: TIERS[i][1], c: 5 - i }; };
 const TC = ['#8B93AB', '#E09A5C', '#D9E4FF', '#38C6FF', '#C77BFF', '#FFD23F'], WORLD = [['#27304F', '#141a33'], ['#7a4a22', '#27304F'], ['#5b6fa8', '#1B4FD6'], ['#0a86d8', '#1B4FD6'], ['#8A3FF0', '#4a16b8'], ['#C9930A', '#B0124A']];
 const EMO = ['⬛', '🟫', '⬜', '🟦', '🟪', '🟨'];
-const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, ' ').trim();
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[ıøłđðßæœþ]/g, c => ({ 'ı': 'i', 'ø': 'o', 'ł': 'l', 'đ': 'd', 'ð': 'd', 'ß': 'ss', 'æ': 'ae', 'œ': 'oe', 'þ': 'th' })[c]).replace(/[^a-z0-9]+/g, ' ').trim();
 let B, QS, G, free = false, counts = {}, total = 0, tick = 0, busy = false;
 
 /* ---- scoring: starter guesses first, then what fans really answer takes over ---- */
@@ -59,18 +64,19 @@ function shares(q) {
   const K = 30, c = free ? {} : (counts[q.id] || {}), n = Object.values(c).reduce((a, b) => a + b, 0);
   return q.a.map(([name, p]) => [name, (p * K + (c[name] || 0)) / (K + n)]);
 }
-function scoreAll(q) { // most common answer 10, rarest 100
-  const s = shares(q).map(([n, p]) => [n, (1 - p) ** 2]), lo = Math.min(...s.map(x => x[1])), hi = Math.max(...s.map(x => x[1]));
-  return s.map(([n, v]) => [n, hi === lo ? 100 : Math.round(10 + 90 * ((v - lo) / (hi - lo)) ** 1.6)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+function scoreAll(q) { // most common answer 10, rarest 100: mostly its place in the list, partly how big its share is
+  const s = shares(q).sort((a, b) => b[1] - a[1]), v = s.map(x => (1 - x[1]) ** 2), lo = v[0], hi = v[v.length - 1], m = s.length - 1 || 1;
+  return s.map(([n], i) => [n, Math.round(10 + 90 * (.75 * (i / m) ** 1.35 + .25 * (hi === lo ? 1 : (v[i] - lo) / (hi - lo)) ** 1.6))]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 const scoreOf = (q, name) => (scoreAll(q).find(x => x[0] === name) || [0, 0])[1];
 
 /* ---- other fans' answers (public, no sign-in needed) ---- */
 let picks = [];
 async function loadPicks() {
+  const id = setId();
   try {
-    const r = await fetch(`${DB}/cullion/${DAY}/picks?pageSize=300`, { cache: 'no-store' }); if (!r.ok) return false;
-    const j = await r.json();
+    const r = await fetch(`${DB}/cullion/${id}/picks?pageSize=300`, { cache: 'no-store' }); if (!r.ok) return false;
+    const j = await r.json(); if (id !== setId()) return false;
     picks = (j.documents || []).map(d => ({ uid: d.name.split('/').pop(), s: +(d.fields.s?.integerValue || 0), a: (d.fields.a?.arrayValue?.values || []).map(v => v.stringValue || '') }));
     counts = {}; QS_DAY.forEach((q, i) => { const c = counts[q.id] = {}; const ok = new Set(q.a.map(x => x[0])); picks.forEach(p => { const n = p.a[i]; if (ok.has(n)) c[n] = (c[n] || 0) + 1; }); });
     return true;
@@ -80,16 +86,18 @@ async function nameOf(uid) { try { const r = await fetch(`${DB}/profiles/${uid}`
 
 /* ---- saving your result ---- */
 async function save() {
+  saving = { g: G, m: mode };
   const a = G.a.map(x => x.ok ? x.n : ''), s = G.a.reduce((t, x) => t + x.s, 0), xp = Math.min(20, Math.max(1, Math.round(s / 35)));
   if (APP) { // the app saves it with your account and gives the XP
-    if (window.CuleApp) window.CuleApp.postMessage(JSON.stringify({ type: 'cullion', day: DAY, a, s, xp })); return;
+    if (window.CuleApp) window.CuleApp.postMessage(JSON.stringify({ type: 'cullion', day: setId(), a, s, xp })); return;
   }
-  store.set('cullionXp', { day: DAY, xp }); // the Games page adds it
+  window.xp('cul:' + setId(), xp); // the Games page adds it
+  const id = setId();
   try {
     const v = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-', [ap, au, fs] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(v + n + '.js')));
     const app = ap.initializeApp(await cfg()), auth = au.getAuth(app); await auth.authStateReady();
     const u = auth.currentUser; if (!u || u.isAnonymous) { saved('guest'); return; }
-    await fs.setDoc(fs.doc(fs.getFirestore(app), 'cullion', String(DAY), 'picks', u.uid), { a, s, at: Date.now() });
+    await fs.setDoc(fs.doc(fs.getFirestore(app), 'cullion', String(id), 'picks', u.uid), { a, s, at: Date.now() });
     saved('ok', u.uid);
   } catch (e) { saved('off'); }
 }
@@ -98,42 +106,45 @@ async function cfg() { // the web key lives in one place: the main page
   for (const m of b.matchAll(/(\w+):\s*'([^']*)'/g)) o[m[1]] = m[2]; return o;
 }
 window.cullionSaved = (st, uid) => saved(st, uid); // the app calls this
-let mine = '', saveState = '';
-async function saved(st, uid) { mine = uid || mine; saveState = st; if (st === 'ok') { G.sent = 1; keep(); } if ($('#lb')) board(); }
+let mine = '', saveState = '', saving = null; // saving: the round being sent, in case another level is opened meanwhile
+async function saved(st, uid) { const { g, m } = saving || { g: G, m: mode }; if (st === 'ok') { g.sent = 1; store.set(MODES[m][5], g); } if (g !== G) return; mine = uid || mine; saveState = st; if ($('#lb')) board(); }
 
 /* ---- screens ---- */
-const keep = () => { if (!free) store.set('cullion', G); };
-onBack = () => { clearInterval(tick); if (/arcade\.html/.test(document.referrer) && history.length > 1) history.back(); else location.replace(link('arcade.html')); };
+const keep = () => { if (!free) store.set(MODES[mode][5], G); };
+onBack = () => { clearInterval(tick); if (QS) { QS = null; home(); return; } if (/arcade\.html/.test(document.referrer) && history.length > 1) history.back(); else location.replace(link('arcade.html')); };
 const chip = () => `<span class="chip" id="chip"><small>PTS</small><span id="pt">${sum()}</span></span>`;
 const sum = () => G.a.reduce((t, x) => t + x.s, 0);
 function home() {
-  const done = G.a.length >= QS.length; world('#1B4FD6', '#B0124A');
-  $('#m').innerHTML = `${hud('')}<h1 class="ttl"><span>One in a</span><span>Cullion</span></h1>
-  <div class="fan" role="img" aria-label="Pulls from common to One in a Cullion">${[[1, 'Common', '1+'], [2, 'Good', '40+'], [3, 'Rare', '70+'], [4, 'Deep', '85+'], [5, 'Cullion', '95+']].map(([t, n, p], i) => `<div class="mc t${t}" style="--i:${i};--r:${(i - 2) * 5}deg;--dy:${-[0, 10, 18, 24, 34][i]}px">${p}<small>${n}</small></div>`).join('')}</div>
-  <p style="font-size:18px">Name a right answer nobody else thinks of. ${QS.length} questions, ${B.secs} seconds each, one try.</p>
-  <p class="sm mut">Men's first team, official games, 2004–05 to 2024–25, unless the question says something else.</p>
-  <button class="btn" id="go" style="margin-top:auto">${done ? "See today's result" : G.a.length || G.t0 ? 'Carry on' : "Start today's seven"}</button>`;
-  $('#go').onclick = () => { snd.play('boom'); done ? end() : ask(); };
+  free = false; QS = null; world('#1B4FD6', '#B0124A');
+  $('#m').innerHTML = `${hud('')}<div class="home"><h1 class="ttl"><span>One in a</span><span>Cullion</span></h1>
+  <div class="fan" role="img" aria-label="Pulls from common to One in a Cullion">${[[1, 'Common', '1+'], [2, 'Good', '40+'], [3, 'Rare', '70+'], [4, 'Deep', '85+'], [5, 'Cullion', '95+']].map(([t, n, p], i) => `<div class="mc t${t}" style="--i:${i};--r:${(i - 2) * 5}deg;--dy:${-[0, 10, 18, 24, 34][i]}px">${p}<small>${n}</small></div>`).join('')}</div></div>
+  <p style="font-size:17px;margin:0 0 12px">Name a right answer nobody else thinks of. Each level has ${B.per} new questions every day.</p>
+  <div class="lv">${Object.keys(MODES).map((k, i) => { const [n, sec, d, c] = MODES[k], g = load(k), done = g.a.length >= B.per, on = g.a.length || g.t0; return `<button data-m="${k}" style="--c:${c};--i:${i}"><b>${n}</b><span class="d">${d}</span><span class="r">${done ? `${g.a.reduce((t, x) => t + x.s, 0)} pts` : on ? 'Carry on' : `${sec}s each`}</span></button>`; }).join('')}</div>`;
+  $('#m').insertAdjacentHTML('beforeend', `<p class="mut" style="font-size:11px;margin:16px 0 0">Men's football. Club seasons count up to 2024–25. World Cup data adapted from the ${APP ? 'Fjelstul World Cup Database (github.com/jfjelstul/worldcup)' : '<a href="https://github.com/jfjelstul/worldcup" style="color:inherit">Fjelstul World Cup Database</a>'}, © 2023 Joshua C. Fjelstul, Ph.D., ${APP ? 'CC BY-SA 4.0' : '<a href="https://creativecommons.org/licenses/by-sa/4.0/" style="color:inherit">CC BY-SA 4.0</a>'}.</p>`);
+  $$('[data-m]').forEach(b => b.onclick = () => { snd.play('boom'); play(b.dataset.m); });
 }
+function play(k) { mode = k; free = false; QS_DAY = QS = today(k); G = load(k); counts = {}; picks = []; mine = ''; saveState = ''; loadPicks(); G.a.length >= QS.length ? end() : ask(); }
 const pips = i => `<div class="steps" role="img" aria-label="Question ${Math.min(i + 1, QS.length)} of ${QS.length}">${QS.map((_, k) => `<i class="${k < G.a.length ? 't' + tier(G.a[k].s).c : k === i ? 'now' : ''}"></i>`).join('')}</div>`;
 function ask() {
   const i = G.a.length, q = QS[i]; if (!q) return end(); world('#1B4FD6', '#B0124A');
   if (!G.t0) { G.t0 = Date.now(); keep(); }
   busy = false;
   $('#m').innerHTML = `${hud(`Question ${i + 1}`, chip())}${pips(i)}<div style="display:flex;gap:14px;align-items:flex-start"><p class="q" style="flex:1">${esc(q.q)}</p><div class="clock"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="26" r="22"/></svg><span></span></div></div>
-  <input class="in" id="in" type="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Your answer" placeholder="Type a name, then tap it"><ul class="sug" id="sug"></ul>`;
-  const inp = $('#in'), list = B[q.k].map(n => [n, norm(n)]); snd.play('whoosh');
+  <input class="in" id="in" type="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Your answer" placeholder="${{ p: 'Type a player', t: 'Type a club', n: 'Type a country' }[q.k]}, then tap it"><ul class="sug" id="sug"></ul>`;
+  const inp = $('#in'), list = names(q.k); snd.play('whoosh');
   inp.focus();
   inp.oninput = () => {
     const w = norm(inp.value).split(' ').filter(Boolean), box = $('#sug'); snd.play('key');
     if (w.join('').length < 2) { box.innerHTML = ''; return; }
-    const hit = list.filter(([, k]) => { const t = k.split(' '); return w.every(x => t.some(y => y.startsWith(x))); }).slice(0, 6);
+    const find = f => { const v = w.map(f); return list.filter(([, k]) => { const t = f(k).split(' '); return v.every(x => t.some(y => y.startsWith(x))); }); };
+    let hit = find(x => x); if (!hit.length) hit = find(loose); // forgives haland, mueller and the like
+    hit = hit.sort((a, b) => (b[2] === w.join(' ')) - (a[2] === w.join(' '))).slice(0, 6);
     box.innerHTML = hit.length ? hit.map(([n]) => `<li><button type="button">${esc(n)}</button></li>`).join('') : '<li class="none">No name like that. Check the spelling.</li>';
     box.querySelectorAll('button').forEach((b, k) => b.onclick = () => answer(hit[k][0]));
   };
   inp.onkeydown = e => { if (e.key === 'Enter') { const b = $('#sug').querySelectorAll('button'); if (b.length === 1) b[0].click(); } };
   clearInterval(tick); let lastS = 99;
-  const ck = $('.clock'), ring = $$('.clock circle')[1], num = $('.clock span'), go = () => { if (!ck.isConnected) return clearInterval(tick); const ms = B.secs * 1000 - (Date.now() - G.t0), left = ms / (B.secs * 1000); if (left <= 0) return answer(''); ring.style.strokeDashoffset = 138 * (1 - left); const s = Math.ceil(ms / 1000); if (s !== lastS) { lastS = s; num.textContent = s; ck.classList.toggle('low', s <= 6); if (s <= 6) { snd.play('tick'); buzz(12); } } };
+  const ck = $('.clock'), ring = $$('.clock circle')[1], num = $('.clock span'), go = () => { if (!ck.isConnected) return clearInterval(tick); const ms = secs() * 1000 - (Date.now() - G.t0), left = ms / (secs() * 1000); if (left <= 0) return answer(''); ring.style.strokeDashoffset = 138 * (1 - left); const s = Math.ceil(ms / 1000); if (s !== lastS) { lastS = s; num.textContent = s; ck.classList.toggle('low', s <= 6); if (s <= 6) { snd.play('tick'); buzz(12); } } };
   tick = setInterval(go, 100); go();
 }
 function answer(name) {
@@ -164,14 +175,14 @@ async function reveal(i) {
 }
 async function end(fresh) {
   const s = sum(), best = [...G.a].sort((a, b) => b.s - a.s)[0]; world('#1B4FD6', '#B0124A');
-  $('#m').innerHTML = `${hud(free ? 'Practice result' : "Today's result")}<p class="big" style="margin-top:18px"><span id="tt">${fresh ? 0 : s}</span><small> / ${QS.length * 100}</small></p>
+  $('#m').innerHTML = `${hud(`${MODES[mode][0]}${free ? ' practice' : ''} result`)}<p class="big" style="margin-top:18px"><span id="tt">${fresh ? 0 : s}</span><small> / ${QS.length * 100}</small></p>
   <div class="mini">${G.a.map((x, i) => `<i class="t${tier(x.s).c}" style="--i:${i}">${x.s}</i>`).join('')}</div>
   <p style="font-size:18px">${best.s ? `Best pull: <b>${esc(best.n)}</b>, ${tier(best.s).n}.` : 'No pulls today. Tomorrow is a new seven.'}</p>
-  <button class="btn" id="sh">Share my pulls</button><button class="btn alt" id="fr">${free ? 'Another practice round' : 'Practice with random questions'}</button>${free ? '<button class="btn alt" id="td">Back to today</button>' : ''}
-  ${free ? '' : `<h2>Today's top fans</h2><div id="lb"><p class="mut">Loading…</p></div><p class="sm mut" id="nxt" style="margin-top:12px"></p>`}
+  <button class="btn" id="sh">Share my pulls</button><button class="btn alt" id="fr">${free ? 'Another practice round' : `Practice ${MODES[mode][0].toLowerCase()}`}</button><button class="btn alt" id="td">Choose another level</button>
+  ${free ? '' : `<h2>Today's top fans, ${MODES[mode][0].toLowerCase()}</h2><div id="lb"><p class="mut">Loading…</p></div><p class="sm mut" id="nxt" style="margin-top:12px"></p>`}
   <h2>Your answers</h2><ol class="rows">${QS.map((q, i) => { const x = G.a[i]; return `<li class="t${tier(x.s).c}"><b>${esc(x.n || 'No answer')}</b><span class="p">${x.s}</span><small>${esc(q.q)}</small></li>`; }).join('')}</ol>`;
   scrollTo(0, 0);
-  $('#sh').onclick = share; $('#fr').onclick = practice; if (free) $('#td').onclick = () => { free = false; QS = QS_DAY; G = load(); G.a.length >= QS.length ? end() : home(); };
+  $('#sh').onclick = share; $('#fr').onclick = practice; $('#td').onclick = () => { snd.play('tap'); home(); };
   if (fresh) { snd.play('rise', .9); count($('#tt'), 0, s, 1100).then(() => { if (!$('#tt')) return; pop($('.big')); snd.play(s > 300 ? 'win' : 'ok'); if (s > 200) fx.confetti(Math.min(230, s / 3)); }); }
   if (free) return;
   if (!G.sent) save(); else saveState = 'ok';
@@ -185,18 +196,30 @@ async function board() {
   $('#lb').innerHTML = (!ok ? '<p class="mut">The list isn\'t available right now.</p>' : list.length ? `<ol class="rows">${list.map((p, i) => `<li class="${p.uid === mine ? 'me' : ''}"><b>${i + 1}. ${esc(nm[i])}</b><span class="p">${p.s}</span></li>`).join('')}</ol>` : '<p class="mut">Nobody is on the list yet today.</p>') + note;
 }
 async function share() {
-  const text = `One in a Cullion 💎 ${sum()}/${QS.length * 100}\n${G.a.map(x => EMO[tier(x.s).c]).join('')}\nhttps://mamenka6.github.io/Cule-Live/cullion.html`;
+  const text = `One in a Cullion 💎 ${MODES[mode][0]} ${sum()}/${QS.length * 100}\n${G.a.map(x => EMO[tier(x.s).c]).join('')}\nhttps://mamenka6.github.io/Cule-Live/cullion.html`;
   if (APP && window.CuleApp) { window.CuleApp.postMessage(JSON.stringify({ type: 'share', text })); return; }
   try { if (navigator.share) { await navigator.share({ text }); return; } await navigator.clipboard.writeText(text); $('#sh').textContent = 'Copied'; } catch (e) { if (e.name !== 'AbortError') $('#sh').textContent = "Couldn't share"; }
 }
-function practice() { free = true; const day = new Set(QS_DAY), a = B.q.filter(q => !day.has(q)); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } QS = a.slice(0, B.per); G = { day: DAY, a: [], t0: 0 }; ask(); }
+function practice() { free = true; const day = new Set(QS_DAY), a = B.q[mode].filter(q => !day.has(q)); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } QS = a.slice(0, B.per); G = { day: DAY, a: [], t0: 0 }; ask(); }
+const loose = x => x.replace(/([aou])e/g, '$1').replace(/y/g, 'i').replace(/([a-z])\1+/g, '$1');
 let QS_DAY;
-function load() { const g = store.get('cullion', null); return g && g.day === DAY && g.ids === QS_DAY.map(q => q.id).join() ? g : { day: DAY, ids: QS_DAY.map(q => q.id).join(), a: [], t0: 0 }; }
+/* ---- the question file: names are listed once, answers are 4 letters each (3 for the name, 1 for how often people say it) ---- */
+const A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', NL = {};
+const names = k => NL[k] ||= B[k].map(n => { const x = norm(n), y = norm(n.replace(/['’.-]/g, '')); return [n, x === y ? x : x + ' ' + y, x]; });
+function unpack(row, i, pre) {
+  const k = row[0], c = row.lastIndexOf('|'), z = row.slice(c + 1), a = []; let t = 0;
+  for (let j = 0; j < z.length; j += 4) { const v = [...z.substr(j, 4)].map(x => A64.indexOf(x)), p = Math.exp(-v[3] / 5); t += p; a.push([B[k][v[0] * 4096 + v[1] * 64 + v[2]], p]); }
+  return { id: pre + i, k, q: row.slice(1, c), a: a.map(([n, p]) => [n, p / t]) };
+}
+function today(m) { // a new set every day; after the last day the sets come round again, mixed differently
+  const days = B.days[m], n = Math.max(0, DAY - B.start), c = Math.floor(n / days);
+  return Array.from({ length: B.per }, (_, k) => B.q[m][((n + c * k * 17) % days) * B.per + k]);
+}
+function load(m) { const g = store.get(MODES[m][5], null), ids = today(m).map(q => q.id).join(); return g && g.day === DAY && g.ids === ids ? g : { day: DAY, ids, a: [], t0: 0 }; }
 (async () => {
   try {
-    B = await (await fetch('cullion.json', { cache: 'no-cache' })).json();
-    const days = Math.floor(B.q.length / B.per), d = (DAY % days) * B.per; QS_DAY = QS = B.q.slice(d, d + B.per); G = load();
-    home(); loadPicks();
+    B = await (await fetch('football.json', { cache: 'no-cache' })).json(); for (const m in MODES) B.q[m] = B.q[m].map((r, i) => unpack(r, i, m));
+    G = { a: [] }; home();
   } catch (e) { $('#m').innerHTML = `${hud('')}<p>Couldn't load the questions. Check your internet, then try again.</p><button class="btn" onclick="location.reload()">Try again</button>`; }
 })();
 </script>
