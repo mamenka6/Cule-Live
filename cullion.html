@@ -43,6 +43,11 @@ h2{font:800 30px/1 var(--d);margin:30px 0 8px}
 .home h1.ttl{font-size:clamp(60px,19vw,92px);margin:4px 0 0}.home .fan{height:122px;margin:12px 0 18px}.home .fan .mc{height:92px;border-width:3px}
 .lv .r{text-align:right}.lv .r small{display:block;font-size:14px;color:#D3DBF2}.xp{margin:0 0 16px;font-size:17px}.xp b{font:800 26px/1 var(--d);color:var(--hi)}
 .vsl{display:flex;gap:6px;align-items:baseline;border-bottom:1px solid var(--ln);padding-bottom:10px;margin-bottom:10px!important}.vsl span{margin-left:auto;font:800 26px/1 var(--d);color:var(--hi)}.vsb{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vsb div{background:var(--pn);border-radius:18px;padding:14px 10px}.vsb .w{background:var(--hi);color:#10152c}.vsb small{display:block;font:700 18px var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vsb b{font:800 70px/.95 var(--d);font-variant-numeric:tabular-nums}
+.tiles{display:flex;gap:8px;justify-content:center;margin:6px 0 16px}.tiles i{flex:1;max-width:72px;aspect-ratio:4/5;border-radius:14px;background:#fff;color:#10152c;display:grid;place-items:center;font:800 clamp(38px,12vw,54px)/1 var(--d);font-style:normal;box-shadow:0 6px 0 rgba(0,0,0,.35);animation:drop .45s cubic-bezier(.2,1.5,.4,1) calc(var(--i)*70ms) both}
+.seat{display:flex;align-items:center;gap:14px;min-height:72px;padding:12px 16px;border-radius:18px;background:var(--pn);margin-bottom:10px}.seat u{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;text-decoration:none;font:800 24px var(--d);background:var(--hi);color:#10152c}.seat b{display:block;font:800 26px/1 var(--d);overflow-wrap:anywhere}.seat small{color:var(--mut);font-size:15px}.seat.wait{box-shadow:inset 0 0 0 2px rgba(255,255,255,.28)}.seat.wait u{background:rgba(255,255,255,.16);color:#fff;animation:pulse 1.1s ease-in-out infinite alternate}.seat.here{animation:pop .5s cubic-bezier(.2,2.2,.4,1);box-shadow:inset 0 0 0 3px var(--ok)}.seat.here u{background:var(--ok)}@keyframes pulse{to{transform:scale(1.18);background:rgba(255,255,255,.34)}}
+.code{display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:22px}.code .in{text-transform:uppercase;letter-spacing:.22em;font:800 28px var(--d)}.code .in::placeholder{letter-spacing:.02em;font:700 20px var(--c);text-transform:none}.code .btn{width:auto;margin:0;padding:12px 24px;min-height:64px}
+.opp{display:flex;align-items:center;gap:10px;margin:-6px 0 14px;font:700 17px/1.1 var(--c);color:#D3DBF2;white-space:nowrap}.opp b{color:#fff;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.opp span{display:flex;gap:4px;margin-left:auto}.opp i{width:14px;height:14px;border-radius:4px;background:rgba(255,255,255,.18);transform:skewX(-14deg)}.opp i.on{background:#38C6FF}
+.go321{margin:auto 0;text-align:center}.go321 p{font:800 34px/1 var(--d);overflow-wrap:anywhere}.go321 p i{color:var(--hi);font-style:normal}.go321 b{display:block;font:800 200px/.9 var(--d);color:var(--hi)}
 </style>
 </head>
 <body><main id="m"><p class="mut">Loading today's questions…</p></main>
@@ -56,7 +61,7 @@ let mode = 'm';
 const xpFor = s => Math.max(1, Math.round(s / (B.per * 100) * MODES[mode][6]));
 const secs = () => MODES[mode][1], setId = (k = mode) => MODES[k][4] ? DAY * 10 + MODES[k][4] : DAY; // each level has its own list of top fans: 208111 easy, 20811 medium, 208113 hard
 const TIERS = [[95, 'One in a Cullion'], [85, 'Deep pull'], [70, 'Rare pull'], [40, 'Good pull'], [1, 'Common pull'], [0, 'No pull']];
-let vs = null; // a 1v1: { name, a } from the friend's link, or { mine: true } when you're the one sending it
+let vs = null; // a 1v1: { name, a }. a: the friend's answers so far. room: played live with a code (older challenge links have no room)
 const tier = s => { const i = TIERS.findIndex(([m]) => s >= m); return { n: TIERS[i][1], c: 5 - i }; };
 const TC = ['#8B93AB', '#E09A5C', '#D9E4FF', '#38C6FF', '#C77BFF', '#FFD23F'], WORLD = [['#27304F', '#141a33'], ['#7a4a22', '#27304F'], ['#5b6fa8', '#1B4FD6'], ['#0a86d8', '#1B4FD6'], ['#8A3FF0', '#4a16b8'], ['#C9930A', '#B0124A']];
 const EMO = ['⬛', '🟫', '⬜', '🟦', '🟪', '🟨'];
@@ -115,7 +120,7 @@ async function saved(st, uid) { const { g, m } = saving || { g: G, m: mode }; if
 
 /* ---- screens ---- */
 const keep = () => { if (!free) store.set(MODES[mode][5], G); };
-onBack = () => { clearInterval(tick); if (QS) { QS = null; home(); return; } if (/arcade\.html/.test(document.referrer) && history.length > 1) history.back(); else location.replace(link('arcade.html')); };
+onBack = () => { clearInterval(tick); if (R) return leave(); if (QS) { QS = null; home(); return; } if (/arcade\.html/.test(document.referrer) && history.length > 1) history.back(); else location.replace(link('arcade.html')); };
 const chip = () => `<span class="chip" id="chip"><small>PTS</small><span id="pt">${sum()}</span></span>`;
 const sum = () => G.a.reduce((t, x) => t + x.s, 0);
 function home() {
@@ -123,8 +128,8 @@ function home() {
   $('#m').innerHTML = `${hud('')}<div class="home"><h1 class="ttl"><span>One in a</span><span>Cullion</span></h1>
   <div class="fan" role="img" aria-label="Pulls from common to One in a Cullion">${[[1, 'Common', '1+'], [2, 'Good', '40+'], [3, 'Rare', '70+'], [4, 'Deep', '85+'], [5, 'Cullion', '95+']].map(([t, n, p], i) => `<div class="mc t${t}" style="--i:${i};--r:${(i - 2) * 5}deg;--dy:${-[0, 10, 18, 24, 34][i]}px">${p}<small>${n}</small></div>`).join('')}</div></div>
   <p style="font-size:17px;margin:0 0 12px">Name a right answer nobody else thinks of. Each level has ${B.per} new questions every day.</p>
-  <div class="lv">${Object.keys(MODES).map((k, i) => { const [n, sec, d, c] = MODES[k], g = load(k), done = g.a.length >= B.per, on = g.a.length || g.t0; return `<button data-m="${k}" style="--c:${c};--i:${i}"><b>${n}</b><span class="d">${d}</span><span class="r">${done ? `${g.a.reduce((t, x) => t + x.s, 0)} pts` : on ? 'Carry on' : `${sec}s each`}<small>${done ? 'Done today' : `Up to ${MODES[k][6]} XP`}</small></span></button>`; }).join('')}<button id="v1" style="--c:#38C6FF;--i:3"><b>Challenge a friend</b><span class="d">1v1 on the same 7 questions</span><span class="r">⚔️</span></button></div>`;
-  $('#v1').onclick = () => { snd.play('boom'); vsPick(); };
+  <div class="lv">${Object.keys(MODES).map((k, i) => { const [n, sec, d, c] = MODES[k], g = load(k), done = g.a.length >= B.per, on = g.a.length || g.t0; return `<button data-m="${k}" style="--c:${c};--i:${i}"><b>${n}</b><span class="d">${d}</span><span class="r">${done ? `${g.a.reduce((t, x) => t + x.s, 0)} pts` : on ? 'Carry on' : `${sec}s each`}<small>${done ? 'Done today' : `Up to ${MODES[k][6]} XP`}</small></span></button>`; }).join('')}<button id="v1" style="--c:#38C6FF;--i:3"><b>Play a friend</b><span class="d">Live 1v1 with a code</span><span class="r">⚔️</span></button></div>`;
+  $('#v1').onclick = () => { snd.play('boom'); vsPick(); }; backIn();
   $('#m').insertAdjacentHTML('beforeend', `<p class="mut" style="font-size:11px;margin:16px 0 0">Men's football. Club seasons count up to 2024–25. World Cup data adapted from the ${APP ? 'Fjelstul World Cup Database (github.com/jfjelstul/worldcup)' : '<a href="https://github.com/jfjelstul/worldcup" style="color:inherit">Fjelstul World Cup Database</a>'}, © 2023 Joshua C. Fjelstul, Ph.D., ${APP ? 'CC BY-SA 4.0' : '<a href="https://creativecommons.org/licenses/by-sa/4.0/" style="color:inherit">CC BY-SA 4.0</a>'}.</p>`);
   $$('[data-m]').forEach(b => b.onclick = () => { snd.play('boom'); play(b.dataset.m); });
 }
@@ -134,7 +139,7 @@ function ask() {
   const i = G.a.length, q = QS[i]; if (!q) return end(); world('#1B4FD6', '#B0124A');
   if (!G.t0) { G.t0 = Date.now(); keep(); }
   busy = false;
-  $('#m').innerHTML = `${hud(`Question ${i + 1}`, chip())}${pips(i)}<div style="display:flex;gap:14px;align-items:flex-start"><p class="q" style="flex:1">${esc(q.q)}</p><div class="clock"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="26" r="22"/></svg><span></span></div></div>
+  $('#m').innerHTML = `${hud(`Question ${i + 1}`, chip())}${pips(i)}${oppRow()}<div style="display:flex;gap:14px;align-items:flex-start"><p class="q" style="flex:1">${esc(q.q)}</p><div class="clock"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="26" r="22"/></svg><span></span></div></div>
   <input class="in" id="in" type="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Your answer" placeholder="${{ p: 'Type a player', t: 'Type a club', n: 'Type a country' }[q.k]}, then tap it"><ul class="sug" id="sug"></ul>`;
   const inp = $('#in'), list = names(q.k); snd.play('whoosh');
   inp.focus();
@@ -155,7 +160,7 @@ function ask() {
 function answer(name) {
   if (busy) return; busy = true; clearInterval(tick); document.activeElement?.blur();
   const i = G.a.length, q = QS[i], s = name ? scoreOf(q, name) : 0;
-  G.a.push({ n: name, s, ok: s > 0 }); G.t0 = 0; keep(); reveal(i);
+  G.a.push({ n: name, s, ok: s > 0 }); G.t0 = 0; keep(); if (R) sendAnswers(); reveal(i);
 }
 async function reveal(i) {
   const q = QS[i], x = G.a[i], t = tier(x.s), rare = scoreAll(q).filter(r => r[0] !== x.n).slice(0, 3).map(r => r[0]), last = i === QS.length - 1;
@@ -164,7 +169,7 @@ async function reveal(i) {
   world('#141d45', '#0a0f26');
   $('#m').innerHTML = `${hud(`Question ${i + 1}`, `<span class="chip" id="chip"><small>PTS</small><span id="pt">${sum() - x.s}</span></span>`)}${pips(-1)}<div class="stage t${t.c}"><div class="rays" style="--ro:${[0, .1, .18, .3, .42, .6][t.c]}"></div><div class="glow"></div><div class="ban" id="ban">${t.n}</div>
   <div class="card in1" id="cd"><div class="f bk"><img src="icon-192.png" alt=""></div><div class="f ft"><span class="n">${esc(x.n || 'No answer')}</span><svg class="gem" viewBox="0 0 100 86" aria-hidden="true"><path d="M22 0h56l22 28-50 58L0 28z" fill="var(--t)"/><path d="M50 0 32 28l18 58 18-58z" fill="#fff" opacity=".45"/><path d="M0 28h100L78 0H22z" fill="#fff" opacity=".28"/></svg><span class="s"><span id="sc">0</span><small>${line}</small></span></div></div></div>
-  <div class="late" id="lt"><div class="also">${vs && vs.a ? `<p class="vsl"><b>${esc(vs.name)}</b> ${vs.a[i] ? `said ${esc(vs.a[i])}` : 'had no right answer'} <span>${vs.a[i] ? scoreOf(q, vs.a[i]) : 0}</span></p>` : ''}<p class="sm mut">Rarest answers</p><p><b>${rare.map(esc).join(', ')}</b></p></div><button class="btn" id="nx">${last ? vs && vs.a ? 'Who won?' : 'See my result' : 'Next question'}</button></div>`;
+  <div class="late" id="lt"><div class="also">${vs ? `<p class="vsl" id="vsl">${vsLine(i)}</p>` : ''}<p class="sm mut">Rarest answers</p><p><b>${rare.map(esc).join(', ')}</b></p></div><button class="btn" id="nx">${last ? vs ? 'Who won?' : 'See my result' : 'Next question'}</button></div>`;
   scrollTo(0, 0); $('#nx').onclick = () => { snd.play('tap'); last ? end(true) : ask(); };
   const cd = $('#cd'), alive = () => cd.isConnected; let skip = false; $('.stage').onclick = () => { skip = true; };
   const hold = async ms => { for (let k = 0; k < ms && !skip && alive(); k += 40) await wait(40); };
@@ -207,17 +212,112 @@ async function shareText(text) {
   if (APP && window.CuleApp) { window.CuleApp.postMessage(JSON.stringify({ type: 'share', text })); return; }
   try { if (navigator.share) { await navigator.share({ text }); return; } await navigator.clipboard.writeText(text); $('#sh').textContent = 'Copied'; } catch (e) { if (e.name !== 'AbortError') $('#sh').textContent = "Couldn't share"; }
 }
-/* ---- 1v1: the link holds the questions and your answers, so nothing needs saving anywhere ---- */
-const pickQs = m => { const a = [...B.q[m]], o = []; while (o.length < B.per) o.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); return o; };
-const vsStart = (m, qs, v) => { mode = m; free = true; vs = v; QS = qs; counts = {}; G = { day: DAY, a: [], t0: 0 }; ask(); };
-function vsPick() {
-  QS = []; world('#0a86d8', '#B0124A');
-  $('#m').innerHTML = `${hud('Challenge a friend')}<h2 style="font-size:44px;margin:10px 0 12px">You go first</h2><p style="font-size:17px">Play 7 questions, then send your friend the link. They get the same 7 and try to beat you. Your first challenge each day gives 5 XP.</p>
-  <label for="vn" class="mut" style="display:block;margin:10px 0 6px">Your name</label><input class="in" id="vn" type="text" maxlength="20" autocomplete="nickname" value="${esc(store.get('vsName', ''))}" placeholder="What your friend will see">
-  <div class="lv">${Object.keys(MODES).map((k, i) => `<button data-m="${k}" style="--c:${MODES[k][3]};--i:${i}"><b>${MODES[k][0]}</b><span class="d">${MODES[k][2]}</span><span class="r">${MODES[k][1]}s each</span></button>`).join('')}</div>`;
-  $$('[data-m]').forEach(b => b.onclick = () => { const n = $('#vn').value.trim().slice(0, 20); if (!n) { snd.play('no'); say('Type your name first'); $('#vn').focus(); return; } store.set('vsName', n); snd.play('boom'); vsStart(b.dataset.m, pickQs(b.dataset.m), { mine: true }); });
+/* ---- play a friend: one makes a code, the other types it in, then both play the same 7 questions at the same time ----
+   rooms/{code} in the database: a and b are the two players, as and bs their answers so far, r the round (rematches add 1) */
+const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', LEN = 5; // no 0 O 1 I L, they look the same
+let R = null; // the room you're in: { code, me: 'a' or 'b', d: its latest data, r: the round on screen, quiet: when the friend last did something }
+let FB = null;
+function fire() { // its own sign-in with no name or email, so it never touches your Culé Live account
+  return FB ||= (async () => {
+    const v = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-', [ap, au, fs] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(v + n + '.js')));
+    const app = ap.initializeApp(await cfg(), 'rooms'), auth = au.getAuth(app); await auth.authStateReady();
+    if (!auth.currentUser) await au.signInAnonymously(auth);
+    return { ...fs, db: fs.getFirestore(app), uid: auth.currentUser.uid };
+  })().catch(e => { FB = null; throw e; });
 }
-const vsLink = () => 'https://mamenka6.github.io/Cule-Live/cullion.html?vs=' + [mode, B.ver, QS.map(q => +q.id.slice(1)).join('.'), QS.map((q, i) => G.a[i].ok ? q.a.findIndex(x => x[0] === G.a[i].n) : 'x').join('.'), encodeURIComponent(store.get('vsName', 'A friend'))].join('~');
+const inTime = (p, ms = 15000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
+const pickQs = m => { const a = [...B.q[m].keys()], o = []; while (o.length < B.per) o.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); return o; };
+const them = () => R.me === 'a' ? 'b' : 'a', theirs = () => R.d[them() + 's'] || [];
+const why = e => e && e.code === 'permission-denied' ? 'That name can\'t be used. Try another.' : "Couldn't connect. Check your internet and try again.";
+
+function vsPick(msg) {
+  QS = []; vs = null; world('#0a86d8', '#B0124A');
+  $('#m').innerHTML = `${hud('Play a friend')}<label for="vn" class="mut" style="display:block;margin:4px 0 6px">Your name</label><input class="in" id="vn" type="text" maxlength="20" autocomplete="nickname" value="${esc(store.get('vsName', ''))}" placeholder="What your friend will see">
+  <h2 style="margin-top:24px">Got a code?</h2><form class="code" id="jf"><input class="in" id="cd" type="text" maxlength="${LEN + 2}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="Your friend's code" placeholder="Type it here"><button class="btn" id="jn">Join</button></form>
+  <h2 style="margin-top:0">Or make one</h2><p class="mut">Pick a level. You get a code to give your friend.</p>
+  <div class="lv" style="margin-top:0">${Object.keys(MODES).map((k, i) => `<button data-m="${k}" style="--c:${MODES[k][3]};--i:${i}"><b>${MODES[k][0]}</b><span class="d">${MODES[k][2]}</span><span class="r">${MODES[k][1]}s each</span></button>`).join('')}</div>`;
+  scrollTo(0, 0); if (msg) say(msg);
+  const name = () => { const n = $('#vn').value.trim().slice(0, 20); if (!n) { snd.play('no'); say('Type your name first'); $('#vn').focus(); return ''; } store.set('vsName', n); return n; };
+  let going = false; const run = async f => { if (going) return; going = true; $$('.lv button,#jn').forEach(b => b.disabled = true); try { await f(); } catch (e) { snd.play('no'); say(e.say || why(e)); } going = false; $$('.lv button,#jn').forEach(b => b.disabled = false); };
+  $('#cd').oninput = e => { e.target.value = clean(e.target.value); };
+  $$('[data-m]').forEach(b => b.onclick = () => { const n = name(); if (n) { snd.play('boom'); say('Making your code…'); run(() => create(b.dataset.m, n)); } });
+  $('#jf').onsubmit = e => { e.preventDefault(); const c = clean($('#cd').value), n = name(); if (!n) return; if (c.length !== LEN) { snd.play('no'); say(`Codes have ${LEN} letters and numbers`); $('#cd').focus(); return; } snd.play('tap'); run(() => join(c, n)); };
+}
+const clean = t => t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, LEN);
+const oops = m => Object.assign(new Error(m), { say: m });
+
+async function create(m, n) {
+  const f = await inTime(fire());
+  for (let k = 0; ; k++) {
+    const code = Array.from({ length: LEN }, () => ABC[Math.floor(Math.random() * ABC.length)]).join(''), ref = f.doc(f.db, 'rooms', code);
+    if ((await inTime(f.getDoc(ref))).exists()) { if (k > 4) throw oops('Try again'); continue; } // somebody has that code
+    const d = { m, v: B.ver, q: pickQs(m), a: f.uid, an: n, b: '', bn: '', as: [], bs: [], r: 1, left: '', again: '' };
+    await inTime(f.setDoc(ref, { ...d, at: f.serverTimestamp() })); if (!$('#jf')) return f.deleteDoc(ref).catch(() => {}); // you went back while it was being made
+    enter(f, code, 'a', d); return;
+  }
+}
+async function join(code, n) {
+  const f = await inTime(fire()), ref = f.doc(f.db, 'rooms', code), s = await inTime(f.getDoc(ref)), d = s.exists() && s.data();
+  if (!d || d.left) throw oops('No game with that code. Check it with your friend.');
+  if (d.a === f.uid) throw oops("That's your own code. Your friend has to type it.");
+  if (d.b && d.b !== f.uid) throw oops('Two people are already playing with that code.');
+  if (d.v !== B.ver) throw oops('One of you has old questions. Both close the game, open it again and make a new code.');
+  if (!d.b) try { await inTime(f.updateDoc(ref, { b: f.uid, bn: n })); } catch (e) { const t = await f.getDoc(ref).catch(() => null); if (t && t.exists() && t.data().b && t.data().b !== f.uid) throw oops('Somebody else just used that code.'); if (t && t.exists() && Date.now() - t.data().at?.toMillis?.() > 36e5) throw oops('That code is too old. Ask for a new one.'); throw e; }
+  if ($('#jf')) enter(f, code, 'b', { ...d, b: f.uid, bn: n });
+}
+function enter(f, code, me, d) {
+  R = { f, code, me, d, r: 0, ref: f.doc(f.db, 'rooms', code), quiet: Date.now() }; store.set('room', { code, at: Date.now() });
+  const mineR = R; R.stop = f.onSnapshot(R.ref, s => { if (R === mineR) s.exists() ? change(s.data()) : gone(); }, () => { if (R === mineR) say("Lost the connection. Trying again…"); });
+  d.b ? start() : lobby();
+}
+function lobby() {
+  QS = []; vs = null; world('#0a86d8', '#8A3FF0');
+  $('#m').innerHTML = `${hud('Waiting room')}<p style="text-align:center;font-size:18px;margin:6px 0 10px">Give your friend this code</p><div class="tiles" role="img" aria-label="Code ${[...R.code].join(' ')}">${[...R.code].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</div>
+  <button class="btn" id="sh">Send the code</button><button class="btn alt" id="cp">Copy it</button>
+  <h2>${MODES[R.d.m][0]}, 7 questions</h2><div class="seat here" style="animation:none"><u>✓</u><div><b>${esc(R.d.an)}</b><small>You're ready</small></div></div><div class="seat wait" id="st" role="status"><u>?</u><div><b>Waiting for your friend…</b><small>The game starts by itself when they type the code</small></div></div>
+  <p class="mut sm" style="margin-top:8px">They open Culé Live, then Games, One in a Cullion, Play a friend. The code works for 1 hour. You can leave this page to send it, just don't close it.</p>`;
+  scrollTo(0, 0); $('#say').classList.remove('on');
+  $('#sh').onclick = () => shareText(`⚔️ Play me in One in a Cullion!\nMy code: ${R.code}\n\nOpen Culé Live > Games > One in a Cullion > Play a friend and type it in.\nhttps://mamenka6.github.io/Cule-Live/cullion.html`);
+  $('#cp').onclick = async () => { snd.play('tap'); try { await navigator.clipboard.writeText(R.code); say('Code copied'); } catch (e) { say(`Your code is ${R.code}`); } };
+}
+function change(d) { // something in the room changed
+  const old = R.d; R.d = d;
+  if (JSON.stringify(old[them() + 's']) !== JSON.stringify(d[them() + 's']) || old.r !== d.r) R.quiet = Date.now();
+  if (d.left && d.left !== R.me && !R.over) { R.over = true; snd.play('drop'); if (d.b) say(`${name2()} left`); }
+  if (d.b && d.r !== R.r) return start();
+  if (!vs || !vs.room) return;
+  vs.a = theirs(); const o = $('#opp'); if (o) o.outerHTML = oppRow(); const l = $('#vsl'); if (l) l.innerHTML = vsLine(+l.dataset.i || G.a.length - 1);
+  if ($('#wt')) vsEnd(true); else again();
+}
+const name2 = () => R.d[them() + 'n'] || 'Your friend';
+function gone() { const w = R; drop(); vsPick(w.d.b ? 'That game has ended' : 'That code has run out'); }
+async function start() { // both are here: 3, 2, 1
+  const w = R, d = R.d; R.r = d.r; R.over = !!d.left; clearInterval(tick); mode = d.m; free = true; counts = {}; QS = d.q.map(i => B.q[d.m][i]); vs = { room: true, name: name2(), a: theirs() };
+  const had = d[R.me + 's'] || []; G = { day: DAY, t0: 0, a: had.map((n, i) => { const s = n ? scoreOf(QS[i], n) : 0; return { n, s, ok: s > 0 }; }) }; // not empty if you closed the game and came back
+  if ($('#st')) { $('#st').className = 'seat here'; $('#st').innerHTML = `<u>✓</u><div><b>${esc(name2())}</b><small>Joined!</small></div>`; snd.play('ok', 4); buzz([40, 40, 80]); fx.at($('#st'), ['#2EE58A', '#fff', '#FFD23F'], 60, 420); await wait(1100); }
+  const ok = () => R === w && R.r === d.r; if (!ok()) return;
+  world('#0a86d8', '#B0124A'); $('#m').innerHTML = `${hud(d.r > 1 ? 'Rematch' : 'Play a friend')}<div class="go321"><p>${esc(d[R.me + 'n'])} <i>v</i> ${esc(name2())}</p><b id="n321">3</b></div>`; scrollTo(0, 0);
+  for (const n of ['3', '2', '1', 'GO!']) { const e = $('#n321'); if (!ok() || !e) return; e.textContent = n; pop(e); snd.play(n === 'GO!' ? 'boom' : 'tick'); buzz(20); await new Promise(r => setTimeout(r, n === 'GO!' ? 450 : 800)); }
+  if (ok() && $('#n321')) G.a.length >= QS.length ? end(true) : ask();
+}
+const oppRow = () => vs && vs.room ? `<div class="opp" id="opp"><b>${esc(vs.name)}</b>${R.over && vs.a.length < QS.length ? 'left the game' : vs.a.length >= QS.length ? 'has finished' : `on question ${vs.a.length + 1}`}<span aria-hidden="true">${QS.map((_, k) => `<i class="${k < vs.a.length ? 'on' : ''}"></i>`).join('')}</span></div>` : '';
+const vsLine = i => vs.room && vs.a.length <= i ? `<b>${esc(vs.name)}</b> ${R.over ? 'left before this one' : "hasn't answered this yet"} <span>–</span>` : `<b>${esc(vs.name)}</b> ${vs.a[i] ? `said ${esc(vs.a[i])}` : 'had no right answer'} <span>${vs.a[i] ? scoreOf(QS[i], vs.a[i]) : 0}</span>`;
+function sendAnswers() { const w = R; w.f.updateDoc(w.ref, { [w.me + 's']: G.a.map(x => x.ok ? x.n : '') }).catch(() => { if (R === w) say("Your answer didn't reach your friend"); }); }
+function drop() { if (R) { R.stop && R.stop(); R = null; } clearInterval(tick); store.set('room', null); vs = null; QS = null; }
+function leave() { // the back button, anywhere in a room
+  const w = R, d = w.d; drop(); if (!d.b || d.left) w.f.deleteDoc(w.ref).catch(() => {}); else w.f.updateDoc(w.ref, { left: w.me }).catch(() => {}); home();
+}
+function backIn() { // the page was closed or reloaded in the middle of a game
+  const o = store.get('room', null); if (!o || R || Date.now() - o.at > 36e5) return;
+  $('#v1').insertAdjacentHTML('beforebegin', `<button id="bk" style="--c:#2EE58A;--i:0"><b>Back to your game</b><span class="d">Code ${esc(o.code)}</span><span class="r">▶</span></button>`);
+  $('#bk').onclick = async () => { const b = $('#bk'); b.disabled = true; snd.play('tap'); try { const f = await inTime(fire()), s = await inTime(f.getDoc(f.doc(f.db, 'rooms', o.code))), d = s.exists() && s.data(); if (!b.isConnected) return; if (!d || d.left || d.v !== B.ver || (d.a !== f.uid && d.b !== f.uid)) { store.set('room', null); b.remove(); say('That game has ended'); return; } enter(f, o.code, d.a === f.uid ? 'a' : 'b', d); } catch (e) { b.disabled = false; say(why()); } };
+}
+function again() { // the rematch button: one asks, the other says yes, then it starts for both
+  const b = $('#rm'), w = R; if (!b || !w || !vs.room) return; const g = w.d.again, was = b.textContent;
+  b.disabled = w.over || g === w.me; b.textContent = w.over ? `${vs.name} left` : g === w.me ? `Waiting for ${vs.name}…` : g ? `${vs.name} wants a rematch. Play!` : 'Rematch';
+  if (g === them() && was !== b.textContent) { snd.play('ok', 5); buzz(60); pop(b); }
+}
+/* links sent before codes came in still open */
 function vsRead(t) { // null if the link is broken, 'old' if the questions have changed since
   const [m, ver, q, a, n] = String(t).split('~'); if (!MODES[m] || !q || !a) return null; if (+ver !== B.ver) return 'old';
   const qs = q.split('.').map(i => B.q[m][+i]), an = a.split('.'); if (qs.length !== B.per || qs.some(x => !x) || an.length !== B.per) return null;
@@ -230,17 +330,29 @@ function vsOpen(v) {
   <p style="text-align:center">7 questions, ${MODES[v.m][1]} seconds each. The rarer your right answer, the more points.</p><button class="btn" id="go">Accept the challenge</button>`;
   $('#go').onclick = () => { snd.play('boom'); vsStart(v.m, v.qs, v); };
 }
+const vsStart = (m, qs, v) => { mode = m; free = true; vs = v; QS = qs; counts = {}; G = { day: DAY, a: [], t0: 0 }; ask(); };
+function waiting(fresh) { // you've finished and your friend hasn't
+  const s = sum(); world('#0a86d8', '#8A3FF0');
+  $('#m').innerHTML = `${hud('Play a friend')}<div class="endc" id="wt" style="margin:0;padding:10px 0 18px"><p class="big">${s}<small> / ${QS.length * 100}</small></p><h2>Waiting for ${esc(vs.name)} to finish…</h2></div>${oppRow()}<div id="slow"></div>`;
+  scrollTo(0, 0); if (fresh) snd.play('rise', .8); clearInterval(tick);
+  tick = setInterval(() => { const b = $('#slow'); if (!b || !R) return clearInterval(tick); if (Date.now() - R.quiet > (secs() + 45) * 1000 && !b.firstChild) { b.innerHTML = `<p class="mut">${esc(vs.name)} has been quiet for a while. They may have closed the game.</p><button class="btn alt" id="now">Stop waiting</button>`; $('#now').onclick = () => { snd.play('tap'); R.over = true; vsEnd(true); }; } }, 1000);
+}
 function vsEnd(fresh) {
-  const s = sum(), t = vs.a ? QS.reduce((x, q, i) => x + (vs.a[i] ? scoreOf(q, vs.a[i]) : 0), 0) : 0, won = s > t, v = vs; world(vs.a && !won ? '#27304F' : '#0a86d8', '#B0124A');
-  if (fresh) { if (v.a) store.set('vsDone', [...store.get('vsDone', []), { k: v.key, a: G.a }].slice(-20)); if (store.get('vsXp', 0) !== DAY) { store.set('vsXp', DAY); window.xp('c1v1:' + DAY, 5); } }
-  $('#m').innerHTML = v.a ? `${hud('Challenge result')}<div class="endc" style="margin:0;padding:8px 0 18px"><h2 class="pop" style="font-size:72px;margin:0 0 16px">${s === t ? 'Draw!' : won ? 'You win!' : 'You lose'}</h2><div class="vsb"><div class="${won ? 'w' : ''}"><small>You</small><b>${s}</b></div><div class="${t > s ? 'w' : ''}"><small>${esc(v.name)}</small><b>${t}</b></div></div></div>
-  <button class="btn" id="sh">Send ${esc(v.name)} the result</button><button class="btn alt" id="rm">Rematch</button><button class="btn alt" id="td">All levels</button>
-  <h2>Question by question</h2><ol class="rows">${QS.map((q, i) => { const x = G.a[i], o = v.a[i] ? scoreOf(q, v.a[i]) : 0; return `<li class="t${x.s > o ? 5 : x.s === o ? 2 : 0}"><b>${esc(x.n || 'No answer')} <i class="mut">v</i> ${esc(v.a[i] || 'No right answer')}</b><span class="p">${x.s}–${o}</span><small>${esc(q.q)}</small></li>`; }).join('')}</ol>`
-  : `${hud('Challenge a friend')}<p class="big" style="margin-top:18px">${s}<small> / ${QS.length * 100}</small></p><p style="font-size:18px;margin-top:14px">Now send it. Your friend gets the same 7 questions and sees your answers after each one.</p><button class="btn" id="sh">Send the challenge</button><button class="btn alt" id="rm">New questions</button><button class="btn alt" id="td">All levels</button>`;
-  scrollTo(0, 0); if (fresh && (!v.a || won)) { snd.play('win'); fx.confetti(200); } else if (fresh) snd.play('drop');
-  const me = store.get('vsName', ''), url = v.a ? '' : vsLink();
-  $('#sh').onclick = () => shareText(v.a ? `⚔️ One in a Cullion 1v1 (${MODES[mode][0]})\n${me || 'Me'} ${s} – ${t} ${v.name}\n${won ? 'I win 😎' : s === t ? 'A draw 🤝' : 'You win this time 😤'}\nhttps://mamenka6.github.io/Cule-Live/cullion.html` : `⚔️ I got ${s}/${QS.length * 100} in One in a Cullion (${MODES[mode][0]}). Same 7 questions, beat me:\n${url}`);
-  $('#rm').onclick = () => { snd.play('tap'); vsPick(); }; $('#td').onclick = () => { snd.play('tap'); home(); };
+  if (vs.room && vs.a.length < QS.length && !R.over) { if (!$('#wt')) waiting(fresh); else if ($('#opp')) $('#opp').outerHTML = oppRow(); return; }
+  clearInterval(tick);
+  const v = vs, s = sum(), t = QS.reduce((x, q, i) => x + (v.a[i] ? scoreOf(q, v.a[i]) : 0), 0), quit = v.room && v.a.length < QS.length, won = quit || s > t; world(won ? '#0a86d8' : '#27304F', '#B0124A');
+  if (fresh) { if (!v.room) store.set('vsDone', [...store.get('vsDone', []), { k: v.key, a: G.a }].slice(-20)); if (store.get('vsXp', 0) !== DAY) { store.set('vsXp', DAY); window.xp('c1v1:' + DAY, 5); } }
+  $('#m').innerHTML = `${hud('Result')}<div class="endc" style="margin:0;padding:8px 0 18px"><h2 class="pop" style="font-size:72px;margin:0 0 16px">${won ? 'You win!' : s === t ? 'Draw!' : 'You lose'}</h2>${quit ? `<p>${esc(v.name)} didn't finish.</p>` : ''}<div class="vsb"><div class="${won ? 'w' : ''}"><small>You</small><b>${s}</b></div><div class="${!won && t > s ? 'w' : ''}"><small>${esc(v.name)}</small><b>${t}</b></div></div></div>
+  <button class="btn" id="rm">${v.room ? 'Rematch' : 'Play a friend'}</button><button class="btn alt" id="sh">Share the result</button><button class="btn alt" id="td">${v.room ? 'Leave' : 'All levels'}</button>
+  <h2>Question by question</h2><ol class="rows">${QS.map((q, i) => { const x = G.a[i], o = v.a[i] ? scoreOf(q, v.a[i]) : 0; return `<li class="t${x.s > o ? 5 : x.s === o ? 2 : 0}"><b>${esc(x.n || 'No answer')} <i class="mut">v</i> ${esc(v.a[i] || 'No right answer')}</b><span class="p">${x.s}–${o}</span><small>${esc(q.q)}</small></li>`; }).join('')}</ol>`;
+  scrollTo(0, 0); if (fresh && won) { snd.play('win'); fx.confetti(200); } else if (fresh) snd.play('drop');
+  $('#sh').onclick = () => shareText(`⚔️ One in a Cullion 1v1 (${MODES[mode][0]})\n${store.get('vsName', '') || 'Me'} ${s} – ${t} ${v.name}\n${won ? 'I win 😎' : s === t ? 'A draw 🤝' : 'You win this time 😤'}\nhttps://mamenka6.github.io/Cule-Live/cullion.html`);
+  $('#td').onclick = () => { snd.play('tap'); R ? leave() : home(); };
+  if (v.room) again();
+  $('#rm').onclick = () => { // same room, new questions: it starts for both
+    if (!v.room) { snd.play('boom'); return vsPick(); } const w = R; snd.play('boom'); $('#rm').disabled = true;
+    w.f.updateDoc(w.ref, w.d.again === them() ? { r: w.d.r + 1, q: pickQs(mode), as: [], bs: [], again: '' } : { again: w.me }).catch(() => { if (R !== w) return; if (w.d.again === them() && w.r === w.d.r) say("Couldn't start. Try again."); again(); });
+  };
 }
 function practice() { free = true; vs = null; const day = new Set(QS_DAY), a = B.q[mode].filter(q => !day.has(q)); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } QS = a.slice(0, B.per); G = { day: DAY, a: [], t0: 0 }; ask(); }
 const loose = x => x.replace(/([aou])e/g, '$1').replace(/y/g, 'i').replace(/([a-z])\1+/g, '$1');

@@ -326,5 +326,70 @@ service cloud.firestore {
       );
       allow delete: if false;
     }
+
+    // Quiz duels: 5 questions each, saved in the same place as the penalty duels above but with status 'open' then 'done'.
+    // Only between friends who accepted each other, or two people who both pressed "Find a player".
+    function friends2(a, b) {
+      return (exists(/databases/$(database)/documents/friends/$(a + '_' + b)) && get(/databases/$(database)/documents/friends/$(a + '_' + b)).data.status == 'ok')
+        || (exists(/databases/$(database)/documents/friends/$(b + '_' + a)) && get(/databases/$(database)/documents/friends/$(b + '_' + a)).data.status == 'ok');
+    }
+    match /duels/{quizId} {
+      allow create: if isMember() && request.resource.data.a == request.auth.uid && request.resource.data.b is string && request.resource.data.b != request.auth.uid
+        && request.resource.data.keys().hasOnly(['a', 'b', 'an', 'bn', 'sa', 'sb', 'da', 'db', 'status', 'rnd', 'at', 'updated'])
+        && request.resource.data.status == 'open' && request.resource.data.sa == null && request.resource.data.sb == null
+        && request.resource.data.da == false && request.resource.data.db == false
+        && request.resource.data.an is string && request.resource.data.an.size() <= 31 && request.resource.data.bn is string && request.resource.data.bn.size() <= 31
+        && (request.resource.data.get('rnd', false) == true
+          ? exists(/databases/$(database)/documents/queue/$(request.resource.data.b)) && get(/databases/$(database)/documents/queue/$(request.resource.data.b)).data.at > request.time.toMillis() - 660000
+          : friends2(request.auth.uid, request.resource.data.b));
+      // each player saves their own score once
+      allow update: if request.auth != null && resource.data.status == 'open' && request.resource.data.status in ['open', 'done'] && (
+        (resource.data.a == request.auth.uid && resource.data.da == false && request.resource.data.da == true && request.resource.data.sa is int
+          && request.resource.data.sa >= 0 && request.resource.data.sa <= 5 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sa', 'da', 'status', 'updated']))
+        || (resource.data.b == request.auth.uid && resource.data.db == false && request.resource.data.db == true && request.resource.data.sb is int
+          && request.resource.data.sb >= 0 && request.resource.data.sb <= 5 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sb', 'db', 'status', 'updated'])));
+    }
+
+    // "Find a player": people looking for a quiz right now. at: when they pressed it, or 0 when they stopped
+    match /queue/{uid} {
+      allow read: if isMember();
+      allow create, update: if isMember() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['uid', 'name', 'at'])
+        && request.resource.data.uid == uid && request.resource.data.name is string && request.resource.data.name.size() <= 31
+        && request.resource.data.at is int && request.resource.data.at <= request.time.toMillis() + 60000;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // One in a Cullion, play a friend: a makes a room, b joins by typing its code. Rooms can't be listed, so you need the code to see one.
+    function roomName(n) {
+      return n is string && n.size() >= 1 && n.size() <= 20
+        && !n.lower().matches('.*(fuck|bitch|cunt|nigger|nigga|faggot|whore|motherf|putain|salope|mierda|gilipollas|qahba|9a7ba).*');
+    }
+    function answers(l) { return l is list && l.size() <= 7 && l.join('').size() <= 500; }
+    match /rooms/{code} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && code.matches('^[A-HJKMNP-Z2-9]{5}$')
+        && request.resource.data.keys().hasOnly(['m', 'v', 'q', 'a', 'an', 'b', 'bn', 'as', 'bs', 'r', 'left', 'again', 'at'])
+        && request.resource.data.m in ['e', 'm', 'h'] && request.resource.data.v is int && request.resource.data.q is list && request.resource.data.q.size() == 7
+        && request.resource.data.a == request.auth.uid && roomName(request.resource.data.an) && request.resource.data.b == '' && request.resource.data.bn == ''
+        && request.resource.data.as == [] && request.resource.data.bs == [] && request.resource.data.r == 1 && request.resource.data.left == '' && request.resource.data.again == ''
+        && request.resource.data.at == request.time;
+      allow update: if request.auth != null && (
+        // the friend joins: once, and within an hour
+        (resource.data.b == '' && resource.data.left == '' && resource.data.a != request.auth.uid && request.time < resource.data.at + duration.value(1, 'h')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['b', 'bn']) && request.resource.data.b == request.auth.uid && roomName(request.resource.data.bn))
+        // each player sends only their own answers
+        || (resource.data.a == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['as']) && answers(request.resource.data.as))
+        || (resource.data.b == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bs']) && answers(request.resource.data.bs))
+        // one of them leaves
+        || (resource.data.a == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['left']) && request.resource.data.left == 'a')
+        || (resource.data.b == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['left']) && request.resource.data.left == 'b')
+        // rematch: once both have finished, one asks and the other says yes
+        || (resource.data.as.size() == 7 && resource.data.bs.size() == 7 && resource.data.again == '' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['again'])
+          && ((resource.data.a == request.auth.uid && request.resource.data.again == 'a') || (resource.data.b == request.auth.uid && request.resource.data.again == 'b')))
+        || (((resource.data.a == request.auth.uid && resource.data.again == 'b') || (resource.data.b == request.auth.uid && resource.data.again == 'a'))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r', 'q', 'as', 'bs', 'again']) && request.resource.data.r == resource.data.r + 1 && request.resource.data.again == ''
+          && request.resource.data.q is list && request.resource.data.q.size() == 7 && request.resource.data.as == [] && request.resource.data.bs == []));
+      allow delete: if request.auth != null && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid);
+    }
   }
 }
