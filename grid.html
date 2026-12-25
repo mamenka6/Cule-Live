@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Football Grid · Culé Live</title>
+<meta name="description" content="Nine squares, nine guesses. Find a player who fits both sides. A new grid every day.">
+<meta name="theme-color" content="#050817">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&display=swap">
+<style>
+.gr{display:grid;grid-template-columns:minmax(0,.9fr) repeat(3,minmax(0,1fr));gap:6px;margin:0 0 14px}.gr .h{display:grid;place-items:center;text-align:center;font:800 clamp(14px,4.2vw,19px)/1 var(--d);padding:6px 1px;min-height:62px}.gr .h.n{color:#7FE3FF}.gr .h.s{color:var(--hi)}
+.sq{position:relative;aspect-ratio:1/1.08;border:0;border-radius:14px;background:var(--pn);box-shadow:inset 0 0 0 2px var(--ln);padding:5px;display:grid;place-items:center;text-align:center;font:800 clamp(16px,4.9vw,22px)/.95 var(--d);overflow:hidden;transition:transform .1s}.sq:active{transform:scale(.94)}.sq.e:after{content:"+";font:800 38px var(--d);color:#7d89b3}
+.sq.sel{box-shadow:inset 0 0 0 4px var(--hi)}.sq.ok{background:linear-gradient(160deg,#2EE58A,#0E9F6E);color:#04301b;box-shadow:none}.sq.new{animation:flipin .6s cubic-bezier(.2,1.4,.4,1) both}@keyframes flipin{from{transform:rotateY(180deg) scale(.6)}}.sq.bad{animation:shake .4s;box-shadow:inset 0 0 0 4px var(--no)}
+.sq.miss{color:var(--mut)}.pick p{margin:0 0 10px;font:800 25px/1.05 var(--d);text-wrap:balance}.pick p u{text-decoration:none;color:var(--hi)}
+.ans{background:var(--pn);border-radius:16px;padding:14px 16px;margin:0 0 14px}.ans b{font:800 23px/1.1 var(--d);display:block;margin-bottom:6px}
+</style>
+</head>
+<body><main id="m"><p class="mut">Loading today's grid…</p></main>
+<script src="arcade.js"></script><script src="names.js"></script>
+<script>
+'use strict';
+const DAY = dayNum(), M = $('#m'), A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'; const D = []; // players with a second passport: right answers, but listed last
+let B, L, S, G = null, free = false, sel = -1;
+const keep = () => { if (!free) store.set('grid', G); }, hits = () => G.a.filter(x => x >= 0).length, over = g => !g.n || g.a.every(x => x >= 0) || g.q, xpOf = () => Math.max(1, hits() + (hits() === 9 ? 6 : 0));
+const cat = (g, i) => [B.g[g][i % 3], B.g[g][3 + Math.floor(i / 3)]]; // a square's column, then its row
+const fits = (g, i) => { const [a, b] = cat(g, i); return [...S[a]].filter(x => S[b].has(x)).sort((x, y) => D[a].has(x) + D[b].has(x) - D[a].has(y) - D[b].has(y) || x - y); };
+const say2 = c => { const [n, t] = B.c[c]; return t === 'c' ? `played for <u>${esc(n)}</u>` : t === 'n' ? `is <u>${esc(n)}</u>` : n === 'Goalkeeper' ? 'is a <u>goalkeeper</u>' : `<u>${esc(n[0].toLowerCase() + n.slice(1))}</u>`; };
+onBack = () => { if (G) { G = null; home(); return; } if (/arcade\.html/.test(document.referrer) && history.length > 1) history.back(); else location.replace(link('arcade.html')); };
+function load() { const g = store.get('grid', null), id = Math.max(0, DAY - B.start) % B.g.length; return g && g.day === DAY && g.id === id && g.v === B.v ? g : { day: DAY, id, v: B.v, a: Array(9).fill(-1), n: 9 }; }
+function home() {
+  free = false; world('#6C4DFF', '#0C7C58'); const g = load(), done = over(g);
+  M.innerHTML = `${hud('')}<h1 class="ttl"><span>Football</span><span>Grid</span></h1><div class="gr" aria-hidden="true" style="max-width:300px;width:100%;margin:6px auto 18px;grid-template-columns:repeat(3,1fr)">${[1, 0, 0, 0, 1, 0, 1, 0, 1].map((x, i) => `<div class="sq ${x ? 'ok new' : 'e'}" style="animation-delay:${i * 90}ms;aspect-ratio:1.5">${x ? '⚽' : ''}</div>`).join('')}</div>
+  <p style="font-size:17px">Every square needs a player who fits its column and its row. Nine guesses, and you can only use a player once.</p>
+  <div style="margin-top:auto"><button class="btn" id="go">${done ? "See today's grid" : g.n < 9 ? 'Carry on' : "Play today's grid"}</button><button class="btn alt" id="fr">Practice</button></div>
+  <p class="mut" style="font-size:13px;margin:16px 0 0">Up to 15 XP a day. Any time in his career counts. A few players aren't in our list, so try another if a name doesn't come up. World Cup scorers partly from the Fjelstul World Cup Database, © 2023 Joshua C. Fjelstul, Ph.D., CC BY-SA 4.0.</p>`;
+  $('#go').onclick = () => { snd.play('boom'); G = load(); sel = -1; play(); }; $('#fr').onclick = practice;
+}
+function practice() { snd.play('boom'); free = true; sel = -1; let id; do id = Math.floor(Math.random() * B.g.length); while (id === load().id); G = { id, a: Array(9).fill(-1), n: 9 }; play(); }
+const fit = n => { const l = Math.max(...n.split(/[ -]/).map(w => w.length)); return l > 7 ? `clamp(11px,${(34 / l).toFixed(1)}vw,${Math.round(150 / l)}px)` : ''; };
+const short = n => { const w = n.split(' '); return w.length > 1 && n.length > 11 ? w.slice(1).join(' ') : n; };
+function play(nw = -1, bad = -1) {
+  const end = over(G), h = (c, x) => `<div class="h ${B.c[c][1]}">${esc(B.c[c][0].replace('Manchester', 'Man'))}</div>`, g = B.g[G.id]; world('#6C4DFF', '#0C7C58');
+  M.innerHTML = `${hud(free ? 'Practice grid' : 'Football Grid', `<span class="chip"><small>${end ? 'SCORE' : 'GUESSES'}</small><span>${end ? `${hits()}/9` : G.n}</span></span>`)}
+  <div class="gr"><div></div>${g.slice(0, 3).map(h).join('')}${[0, 1, 2].map(r => h(g[3 + r]) + [0, 1, 2].map(c => { const i = r * 3 + c, x = G.a[i], ok = x >= 0; return `<button class="sq ${ok ? 'ok' : end ? 'miss' : 'e'} ${i === sel ? 'sel' : ''} ${i === nw ? 'new' : ''} ${i === bad ? 'bad' : ''}" data-i="${i}" style="font-size:${ok ? fit(short(B.n[x])) : ''}" aria-label="${esc(B.c[g[c]][0])} and ${esc(B.c[g[3 + r]][0])}${ok ? ': ' + esc(B.n[x]) : ''}">${ok ? esc(short(B.n[x])) : end ? 'Tap to see' : ''}</button>`; }).join('')).join('')}</div><div id="u"></div>`;
+  $$('.sq', M).forEach(b => b.onclick = () => { const i = +b.dataset.i; if (!end && G.a[i] >= 0) return; snd.play('tap'); sel = i; play(); if (!end) $('#in').focus({ preventScroll: true }); });
+  const u = $('#u');
+  if (!end) {
+    if (sel < 0) { u.innerHTML = `<p class="mut" style="text-align:center;font-size:17px">Tap a square to start.</p>`; if (G.n < 9) u.innerHTML += '<button class="btn alt" id="q">Finish now</button>'; }
+    else { const [c, r] = cat(G.id, sel); u.innerHTML = `<div class="pick"><p>A player who ${say2(c)} and ${say2(r)}</p></div><input class="in" id="in" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your answer" placeholder="Type a name"><ul class="sug" id="sug"></ul>`; finder($('#in'), $('#sug'), L, guess); }
+    if ($('#q')) $('#q').onclick = () => { G.q = 1; keep(); finish(); };
+    return;
+  }
+  u.innerHTML = `${sel >= 0 ? `<div class="ans"><b>${cat(G.id, sel).map(c => esc(B.c[c][0])).join(' + ')}</b>${fits(G.id, sel).slice(0, 8).map(x => esc(B.n[x])).join(', ')}${fits(G.id, sel).length > 8 ? ` and ${fits(G.id, sel).length - 8} more` : ''}</div>` : '<p class="mut" style="text-align:center">Tap any square to see who fits.</p>'}
+  <p class="${free ? 'mut' : 'xp'}">${free ? "Practice grids don't give XP." : `<b>+${xpOf()} XP</b> for this grid. A full grid gives 15.`}</p><button class="btn" id="sh">Share my grid</button><button class="btn alt" id="fr">${free ? 'Another grid' : 'Practice'}</button><a class="btn alt" href="${link('arcade.html')}">More games</a>`;
+  $('#fr').onclick = practice; $('#sh').onclick = e => shareText(`Football Grid 🧩 ${hits()}/9\n${[0, 3, 6].map(r => G.a.slice(r, r + 3).map(x => x >= 0 ? '🟩' : '⬛').join('')).join('\n')}\nhttps://mamenka6.github.io/Cule-Live/grid.html`, e.currentTarget);
+}
+function guess(id, name) {
+  if (G.a.includes(id)) { snd.play('no'); say(`You've already used ${name}`); return; }
+  const i = sel, [a, b] = cat(G.id, i), ok = S[a].has(id) && S[b].has(id); G.n--; if (ok) G.a[i] = id; keep();
+  if (ok) { sel = -1; play(i); const el = $(`[data-i="${i}"]`); snd.play('ok', hits()); fx.at(el, ['#2EE58A', '#fff', '#FFD23F'], 40 + hits() * 8, 420); buzz(30); }
+  else { play(-1, i); snd.play('no'); flash('#FF4D67', .3); buzz([50, 50, 90]); say(`${name} doesn't fit`); }
+  scrollTo(0, 0); if (over(G)) finish();
+}
+async function finish() {
+  sel = -1; if (!free && !G.x) { G.x = 1; keep(); xp('grid:' + DAY, xpOf()); } const g = G; await wait(900); if (G !== g) return; play();
+  if (hits() === 9) { snd.play('win'); flash('#fff', .6); fx.confetti(230); } else { snd.play(hits() > 4 ? 'win' : 'drop'); fx.confetti(hits() * 14); }
+}
+(async () => { try {
+  B = await (await fetch('grid.json', { cache: 'no-cache' })).json(); L = index(B.n);
+  S = B.c.map(([, , y, d], ci) => { const z = y + d; const s = new Set(); D.push(new Set()); for (let j = 0; j < z.length; j += 3) s.add(A64.indexOf(z[j]) * 4096 + A64.indexOf(z[j + 1]) * 64 + A64.indexOf(z[j + 2])); let q = 0; for (const x of s) if (q++ >= y.length / 3) D[ci].add(x); return s; }); home();
+} catch (e) { M.innerHTML = `${hud('')}<p>Couldn't load the grid. Check your internet, then try again.</p><button class="btn" onclick="location.reload()">Try again</button>`; } })();
+</script>
+</body>
+</html>

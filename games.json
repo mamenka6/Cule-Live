@@ -10,6 +10,26 @@
   "c2": "#6B1033"
  },
  {
+  "id": "career",
+  "title": "Career path",
+  "sub": "Name him from his clubs",
+  "icon": "🧭",
+  "url": "career.html",
+  "g": "",
+  "c1": "#0E9F6E",
+  "c2": "#0A4B8F"
+ },
+ {
+  "id": "grid",
+  "title": "Football grid",
+  "sub": "9 squares, 9 guesses",
+  "icon": "🧩",
+  "url": "grid.html",
+  "g": "",
+  "c1": "#6C4DFF",
+  "c2": "#0C7C58"
+ },
+ {
   "id": "quiz",
   "title": "Daily quiz",
   "sub": "One question",
