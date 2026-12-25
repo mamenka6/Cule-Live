@@ -11,6 +11,17 @@ service cloud.firestore {
     function isBanned(uid) { return exists(/databases/$(database)/documents/bans/$(uid)); }
     function isMuted(uid) { return exists(/databases/$(database)/documents/mutes/$(uid)) && get(/databases/$(database)/documents/mutes/$(uid)).data.until > request.time.toMillis(); }
 
+    // A member is anyone signed in with Google or email, or a guest who has chosen a profile
+    function profileOf(uid) { return get(/databases/$(database)/documents/profiles/$(uid)).data; }
+    function isMember() { return request.auth != null && (request.auth.token.firebase.sign_in_provider != 'anonymous'
+      || (exists(/databases/$(database)/documents/profiles/$(request.auth.uid)) && profileOf(request.auth.uid).get('guest', true) == false)); }
+    // The age answer is in the person's private record (website) or their profile (Android app).
+    // Nobody who said they are under 13 can chat, and guests must have answered
+    function ageSaid(uid) { return exists(/databases/$(database)/documents/users/$(uid)) && 'under13' in get(/databases/$(database)/documents/users/$(uid)).data
+      ? get(/databases/$(database)/documents/users/$(uid)).data.under13 : profileOf(uid).get('under13', null); }
+    function canChat() { return ageSaid(request.auth.uid) == false
+      || (ageSaid(request.auth.uid) == null && request.auth.token.firebase.sign_in_provider != 'anonymous'); }
+
     // Each person's own predictions (unchanged)
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
@@ -49,7 +60,7 @@ service cloud.firestore {
     // Fan chat: anyone can read; signed-in people post only as themselves, with their own profile name
     match /chat/{id} {
       allow read: if true;
-      allow create: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'  // guests can read, not post
+      allow create: if request.auth != null && isMember() && canChat()  // guests need a profile, and 13 or over
         && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('guest', false) != true
         && request.resource.data.keys().hasOnly(['uid', 'name', 'username', 'text', 'at'])
         && request.resource.data.uid == request.auth.uid
@@ -113,15 +124,15 @@ service cloud.firestore {
 
     // Prediction leagues: signed-in people can see them, create one, join or leave by code
     match /leagues/{code} {
-      allow read: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
-      allow create: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'
+      allow read: if request.auth != null && isMember();
+      allow create: if request.auth != null && isMember()
         && code.matches('^[A-Z0-9]{6}$')
         && request.resource.data.keys().hasOnly(['name', 'owner', 'members', 'createdAt'])
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.members == [request.auth.uid]
         && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 30
         && !request.resource.data.name.lower().matches('.*(fuck|bitch|cunt|nigger|nigga|faggot|whore|motherf|putain|salope|mierda|gilipollas|qahba|9a7ba).*');
-      allow update: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'
+      allow update: if request.auth != null && isMember()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
         && request.resource.data.members.size() <= 50
         && (
@@ -142,7 +153,7 @@ service cloud.firestore {
 
     // Reported chat messages: signed-in people report, admins read and clear
     match /reports/{id} {
-      allow create: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'
+      allow create: if request.auth != null && isMember()
         && request.resource.data.keys().hasOnly(['msgId', 'uid', 'username', 'text', 'reason', 'by', 'at'])
         && request.resource.data.by == request.auth.uid
         && request.resource.data.text is string && request.resource.data.text.size() <= 500
@@ -153,7 +164,7 @@ service cloud.firestore {
     // Fan polls: one vote per signed-in person per match
     match /polls/{pid}/votes/{uid} {
       allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider != 'anonymous'
+      allow create, update: if request.auth != null && request.auth.uid == uid && isMember()
         && request.resource.data.keys().hasOnly(['pick', 'at'])
         && request.resource.data.pick is string && request.resource.data.pick.size() <= 40;
     }
@@ -162,7 +173,7 @@ service cloud.firestore {
     match /leagues/{code}/chat/{id} {
       function member() { return request.auth != null && request.auth.uid in get(/databases/$(database)/documents/leagues/$(code)).data.members; }
       allow read: if member();
-      allow create: if member()
+      allow create: if member() && canChat()
         && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 300
@@ -192,7 +203,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
       match /votes/{uid} {
         allow read: if true;
-        allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        allow create: if request.auth != null && request.auth.uid == uid && isMember()
           && request.resource.data.keys().hasOnly(['i', 'at']) && request.resource.data.i is int && request.resource.data.i >= 0 && request.resource.data.i < 6;
         allow delete: if isAdmin();
       }
@@ -223,7 +234,7 @@ service cloud.firestore {
     // Emoji reactions on chat messages: one per person per message
     match /rx/{id} {
       allow read: if true;
-      allow create, update: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'
+      allow create, update: if request.auth != null && isMember()
         && request.resource.data.keys().hasOnly(['m', 'uid', 'e', 'at'])
         && request.resource.data.uid == request.auth.uid && id == request.resource.data.m + '_' + request.auth.uid
         && request.resource.data.e in ['🔥', '💙', '😂', '👏', '😮'];
@@ -233,7 +244,7 @@ service cloud.firestore {
     // Invites: a new member records who invited them (once); the inviter reads theirs to claim XP
     match /invites/{uid} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider != 'anonymous'
+      allow create: if request.auth != null && request.auth.uid == uid && isMember()
         && request.resource.data.keys().hasOnly(['by', 'at']) && request.resource.data.by is string && request.resource.data.by != uid;
       allow delete: if isAdmin();
     }
@@ -254,7 +265,7 @@ service cloud.firestore {
     // One in a Cullion: one result per signed-in person per day and level, public, can't be changed afterwards
     match /cullion/{day}/picks/{uid} {
       allow read: if true;
-      allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider != 'anonymous'
+      allow create: if request.auth != null && request.auth.uid == uid && isMember()
         && day.matches('^[0-9]{5}[13]?$') // 20811 is medium, 208111 easy, 208113 hard
         && int(day[0:5]) >= request.time.toMillis() / 86400000 - 1 && int(day[0:5]) <= request.time.toMillis() / 86400000 + 1
         && request.resource.data.keys().hasOnly(['a', 's', 'at'])
@@ -266,7 +277,7 @@ service cloud.firestore {
     // Fan MVP of the month: one vote per signed-in person per month
     match /mvp/{m}/votes/{uid} {
       allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider != 'anonymous'
+      allow create, update: if request.auth != null && request.auth.uid == uid && isMember()
         && request.resource.data.keys().hasOnly(['pid', 'name', 'at'])
         && request.resource.data.pid is string && request.resource.data.pid.size() <= 40
         && request.resource.data.name is string && request.resource.data.name.size() <= 40;
@@ -276,7 +287,7 @@ service cloud.firestore {
     // Player of the match fan vote: one vote per person per match, results public
     match /potm/{matchId}/votes/{uid} {
       allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider != 'anonymous'
+      allow create, update: if request.auth != null && request.auth.uid == uid && isMember()
         && request.resource.data.keys().hasOnly(['pid', 'name', 'at'])
         && request.resource.data.pid is string && request.resource.data.pid.size() <= 40;
       allow delete: if request.auth != null && request.auth.uid == uid;
