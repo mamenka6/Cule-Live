@@ -1018,6 +1018,8 @@ const T_ROWS = [
   ["Checking…", "Comprobando…", "Vérification…", "جارٍ التحقق…"],
   ["Your display name needs 2 to 30 characters.", "Tu nombre visible necesita de 2 a 30 caracteres.", "Ton pseudo doit faire 2 à 30 caractères.", "يجب أن يتكون اسمك الظاهر من 2 إلى 30 حرفًا."],
   ["Use 3 to 20 letters, numbers, dots or underscores for your username.", "Usa de 3 a 20 letras, números, puntos o guiones bajos en tu usuario.", "Utilise 3 à 20 lettres, chiffres, points ou tirets bas pour ton nom d'utilisateur.", "استخدم من 3 إلى 20 حرفًا أو رقمًا أو نقطة أو شرطة سفلية لاسم المستخدم."],
+  ["Sign in instead", "Mejor iniciar sesión", "Me connecter plutôt", "سجّل الدخول بدلًا من ذلك"],
+  ["Continue for now", "Continuar por ahora", "Continuer pour l'instant", "المتابعة الآن"],
   ["Profile saved", "Perfil guardado", "Profil enregistré", "تم حفظ الملف الشخصي"],
   ["Profiles aren't set up yet.", "Los perfiles aún no están listos.", "Les profils ne sont pas encore prêts.", "الملفات الشخصية غير جاهزة بعد."],
   ["Couldn't save. Check your connection and try again.", "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.", "Impossible d'enregistrer. Vérifie ta connexion et réessaie.", "تعذر الحفظ. تحقق من اتصالك وحاول مجددًا."],
@@ -2432,7 +2434,7 @@ function acctStart() {
         if (u) { store.set('welcomed', 1); welcomeHide(); }
         if (u && u.isAnonymous) { Acct.anon = u; Acct.user = null; guestReady(u); acctChanged(); guestNudgeCheck(); return; } // a guest: a member, but not signed in
         Acct.anon = null; Acct.guestP = null; Acct.guestMe = null; Acct.user = u || null;
-        if (u) store.set('member', 1);
+        if (u) { store.set('member', 1); mustCheck(); }
         else if (!store.get('member', 0) && !store.get('welcomed', 0) && !Acct.signingIn) welcomeShow(); // brand-new visitor: ask them to sign in or continue as a guest (no guest account until they choose)
         acctChanged();
       });
@@ -2495,7 +2497,7 @@ async function syncPreds() {
   state.pred = {};
 }
 // A guest who signs up keeps the same account (and member record); one who signs in to an existing account leaves the guest record behind, so it is removed first
-function acctUpgraded(u) { Acct.anon = null; Acct.user = u; store.set('member', 1); acctChanged(); }
+function acctUpgraded(u) { Acct.anon = null; Acct.user = u; store.set('member', 1); welcomeHide(); mustCheck(); acctChanged(); }
 async function guestDrop() {
   const g = Acct.anon; if (!g) return;
   const { doc, getDoc, deleteDoc } = Acct.m;
@@ -2510,9 +2512,9 @@ function guestNudgeCheck() { // count visits (a new visit after 30 min away); on
   } catch (e) {}
 }
 // A guest's member record ("Guest 4821", or the name they chose). One request, shared by everything that needs it
-function guestReady(u) { return Acct.guestP || (Acct.guestP = memberEnsure(u).then(p => { Acct.guestMe = p; if (!p) Acct.guestP = null; if (Acct.anon === u) acctRefresh(true); return p; })); }
+function guestReady(u) { return Acct.guestP || (Acct.guestP = memberEnsure(u).then(p => ageLoad(p, u.uid)).then(p => { Acct.guestMe = p; if (!p) Acct.guestP = null; if (Acct.anon === u) { acctRefresh(true); mustCheck(); } return p; })); }
 function welcomeShow(nudge = false) {
-  if ($('#welcome')) return;
+  if ($('#welcome') || state.mustProfile) return;
   const w = document.createElement('div'); w.id = 'welcome'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'wel-title');
   w.innerHTML = `<div class="wel-card">
     <img class="wel-logo" src="icon-192.png" alt="">
@@ -2532,7 +2534,7 @@ async function welcomeGuest(b) {
   b.disabled = true; store.set('welcomed', 1); welcomeHide();
   try { await acctStart(); if (Acct.m && Acct.auth && !Acct.auth.currentUser) await Acct.m.signInAnonymously(Acct.auth);
     const u = Acct.auth && Acct.auth.currentUser; if (!u || !u.isAnonymous) return;
-    const p = await guestReady(u); if (p && p.guest && !Acct.user && !state.sheetPid) { Acct.anon = u; profOpen(); } // same as the app: choose a username, or skip
+    const p = await guestReady(u); if (p && p.guest && !Acct.user) { Acct.anon = u; mustCheck(); } // they must choose a username (or sign in)
   } catch (e) { /* they can still use the app */ }
 }
 async function acctGoogle(apple = false) {
@@ -4066,7 +4068,7 @@ function refreshSheet() { // redraw an open match player card (e.g. once photos 
 }
 function closeSheet(restoreFocus = true) {
   lgChatStop();
-  if (!state.sheetPid) return;
+  if (!state.sheetPid || state.mustProfile) return; // a guest still has to choose a profile
   state.sheetPid = null;
   const root = $('#sheet-root'); root.hidden = true; root.innerHTML = ''; document.body.style.overflow = '';
   if (restoreFocus && state.sheetReturn && document.contains(state.sheetReturn)) state.sheetReturn.focus();
@@ -4166,12 +4168,19 @@ async function memberEnsure(u) {
   } catch (e) { /* offline or not set up: try next time */ }
   return null;
 }
+// "Is this person under 13?" lives in their own private record, never in the public profile
+async function ageLoad(p, uid) {
+  if (!p || p.guest || typeof p.under13 === 'boolean') return p;
+  try { const d = await Acct.m.getDoc(Acct.m.doc(Acct.db, 'users', uid)), v = d.exists() ? d.data().under13 : null; if (typeof v === 'boolean') p.under13 = v; } catch (e) { /* they can add it again */ }
+  return p;
+}
 const UNAME_RX = /^[a-z0-9_.]{3,20}$/;
 async function profLoad() {
   if (!Acct.user || !Acct.m) { Prof.me = null; Prof.loaded = false; return; }
   try {
     const d = await Acct.m.getDoc(Acct.m.doc(Acct.db, 'profiles', Acct.user.uid)); Prof.me = d.exists() ? d.data() : null;
     if (!Prof.me || Prof.me.guest) Prof.me = (await profAuto(Acct.user, Prof.me)) || Prof.me || await memberEnsure(Acct.user); // signed in but no profile yet: make one from their Google/email name
+    await ageLoad(Prof.me, Acct.user.uid);
     Prof.loaded = true;
   }
   catch (e) { Prof.loaded = true; }
@@ -4206,13 +4215,23 @@ function profileRowHTML() {
   const p = Prof.me;
   return `<div class="prof-row"><span class="acct-who">${p && !p.guest ? `<b data-notr>${esc(p.displayName)}</b><small data-notr>@${esc(p.username)}</small>` : `<b>No profile yet</b><small>${p ? `You're <span data-notr>@${esc(p.username)}</span> for now. ` : ''}Choose a display name and username to use the chat.</small>`}</span><button class="btn btn-ghost btn-sm" data-act="prof-edit">Edit profile</button></div>`;
 }
+// Guests have to choose a name before using the site. Signing in instead is always possible,
+// and if saving is broken on our side they are let in for this visit
+function mustCheck() {
+  if (Acct.user) { if (state.mustProfile) { state.mustProfile = false; closeSheet(false); } return; }
+  if (!Acct.anon || !Acct.guestMe || !Acct.guestMe.guest || Acct.mustOff || state.mustProfile || $('#welcome')) return;
+  if (Acct.mustSignin) { if (route().name === 'options') return; Acct.mustSignin = false; } // they went to sign in, but left without doing it
+  if (state.sheetPid) closeSheet(false);
+  profOpen();
+}
 function profOpen(from) {
   const guest = !Acct.user && !!Acct.anon; if (!Acct.user && !guest) { location.hash = 'options'; return; }
   const p0 = (guest ? Acct.guestMe : Prof.me) || {}, p = p0.guest ? {} : p0, suggest = p.displayName || Acct.user?.displayName || '';
   state.sheetPid = 'xi:profile'; state.sheetReturn = from || null;
+  const must = state.mustProfile = guest && !!p0.guest;
   const root = $('#sheet-root');
-  root.innerHTML = `<div class="sheet-back" data-act="sheet-close"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-    <div class="sheet-top"><span class="sheet-num t-fcb"><span class="pl-no">${esc((suggest.trim()[0] || '?').toUpperCase())}</span></span><span class="sheet-name"><b id="sheet-title">${guest && p0.guest ? 'Choose a username' : 'Edit profile'}</b><small>${guest ? (p0.guest ? `You're <span data-notr>@${esc(p0.username)}</span> for now` : 'Shown in Members') : 'Shown in the fan chat'}</small></span><button class="sheet-close" data-act="sheet-close" aria-label="Close">×</button></div>
+  root.innerHTML = `<div class="sheet-back"${must ? '' : ' data-act="sheet-close"'}></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-top"><span class="sheet-num t-fcb"><span class="pl-no">${esc((suggest.trim()[0] || '?').toUpperCase())}</span></span><span class="sheet-name"><b id="sheet-title">${guest && p0.guest ? 'Choose a username' : 'Edit profile'}</b><small>${guest ? (p0.guest ? `You're <span data-notr>@${esc(p0.username)}</span> for now` : 'Shown in Members') : 'Shown in the fan chat'}</small></span>${must ? '' : '<button class="sheet-close" data-act="sheet-close" aria-label="Close">×</button>'}</div>
     <form id="prof-form" class="acct-form" novalidate>
       <label for="prof-name">Display name</label><input id="prof-name" maxlength="30" autocomplete="nickname" value="${esc(suggest)}">
       <p class="help">2 to 30 characters. This is the name people see${guest ? '' : ' in the chat'}.</p>
@@ -4222,7 +4241,7 @@ function profOpen(from) {
       <p class="help">Required. Used only to check your age. We don't store your birth date. Under 13s can't use the chat, friends, duels or Find a player.</p>
       <p class="acct-err" id="prof-err"></p>
       <button class="btn btn-primary wide" type="submit">Save</button>
-      ${guest ? '<button class="btn btn-ghost wide" type="button" data-act="sheet-close">Skip for now</button><p class="help">You can still follow every match. To chat, vote and join leagues, sign in with Google or email. You keep this name.</p>' : ''}
+      ${must ? '<button class="btn btn-ghost wide" type="button" data-act="must-signin">Sign in instead</button><button class="btn btn-ghost wide" type="button" id="prof-later" data-act="must-later" hidden>Continue for now</button>' : ''}${guest ? '<p class="help">You can still follow every match. To chat, vote and join leagues, sign in with Google or email. You keep this name.</p>' : ''}
     </form></div>`;
   root.hidden = false; document.body.style.overflow = 'hidden';
   setTimeout(() => $('#prof-name')?.focus(), 50);
@@ -4265,15 +4284,17 @@ async function profSave(form) {
       if (snap.exists() && snap.data().uid !== uid) throw Object.assign(new Error('taken'), { code: 'taken' });
       if (!snap.exists()) tx.set(ref, { uid });
       if (old && old !== un) tx.delete(doc(Acct.db, 'usernames', old));
-      tx.set(doc(Acct.db, 'profiles', uid), { displayName: dn, username: un, guest: false, under13, createdAt: cur?.createdAt || Date.now(), lastSeen: Date.now(), at: Date.now() });
+      tx.set(doc(Acct.db, 'profiles', uid), { displayName: dn, username: un, guest: false, createdAt: cur?.createdAt || Date.now(), lastSeen: Date.now(), at: Date.now() });
+      tx.set(doc(Acct.db, 'users', uid), { under13 }, { merge: true }); // private: only this person can read it
     });
     const now = { ...(cur || {}), displayName: dn, username: un, guest: false, under13 };
     if (guest) Acct.guestMe = now; else { Prof.me = now; Prof.loaded = true; }
-    closeSheet(false); toast(guest ? `You're @${un}` : 'Profile saved');
+    state.mustProfile = false; closeSheet(false); toast(guest ? `You're @${un}` : 'Profile saved');
     if (guest) acctRefresh(true);
     if (['options', 'chat', 'members'].includes(route().name)) { $('#view').dataset.route = ''; render(); }
   } catch (e) {
     err.textContent = e.code === 'taken' ? `@${un} is already taken. Try another one.` : e.code === 'permission-denied' ? "Profiles aren't set up yet." : "Couldn't save. Check your connection and try again.";
+    if (e.code !== 'taken' && $('#prof-later')) $('#prof-later').hidden = false; // our fault or no internet: don't lock them out
   } finally { btn.disabled = false; }
 }
 
@@ -6243,6 +6264,7 @@ async function render() {
   catch (e) { html = errorHTML(e); }
   if (seq !== renderSeq) return;
   view.innerHTML = html; view.dataset.route = routeKey(r);
+  mustCheck();
   if (r.name === 'match' && state.sheetPid && !/^(season|goal|xi):/.test(String(state.sheetPid))) Data.match(r.id).then(m => { const c = $('#sheet-content'); if (c) c.innerHTML = sheetBodyHTML(m, mcStateOf(m), state.sheetPid); }).catch(() => {});
 }
 function errorHTML(e) {
@@ -6430,9 +6452,11 @@ document.addEventListener('click', e => {
     case 'acct-google': acctGoogle(); break;
     case 'wel-google': acctGoogle(); break;
     case 'wel-apple': acctGoogle(true); break;
-    case 'wel-email': welcomeHide(); Acct.mode = 'up'; location.hash = '#options'; break;
+    case 'wel-email': Acct.mustSignin = true; welcomeHide(); Acct.mode = 'up'; location.hash = '#options'; break;
     case 'wel-guest': welcomeGuest(b); break;
-    case 'wel-later': welcomeHide(); break;
+    case 'wel-later': Acct.mustSignin = false; welcomeHide(); mustCheck(); break;
+    case 'must-signin': state.mustProfile = false; Acct.mustSignin = true; closeSheet(false); welcomeShow(true); break;
+    case 'must-later': state.mustProfile = false; Acct.mustOff = true; closeSheet(false); break;
     case 'signin-nudge': welcomeShow(true); break;
     case 'acct-apple': acctGoogle(true); break;
     case 'acct-mode': Acct.mode = Acct.mode === 'up' ? 'in' : 'up'; Acct.error = ''; render(); break;

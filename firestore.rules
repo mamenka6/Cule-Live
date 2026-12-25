@@ -20,7 +20,8 @@ service cloud.firestore {
     // Member records ("profiles"): everyone has one. Guests get "Guest 1234" (@guest1234) until they choose a name.
     // Anyone can see them; each person edits only their own, admins can edit anyone's; always with a username reserved below
     function validProfile(d) {
-      return d.keys().hasOnly(['displayName', 'username', 'at', 'guest', 'createdAt', 'lastSeen'])
+      return d.keys().hasOnly(['displayName', 'username', 'at', 'guest', 'createdAt', 'lastSeen', 'under13'])
+        && d.get('under13', false) is bool  // sent by the Android app
         && d.displayName is string && d.displayName.size() >= 2 && d.displayName.size() <= 30
         && d.username is string && d.username.matches('^[a-z0-9_.]{3,20}$')
         && (!d.username.matches('^guest[0-9]+$') || d.get('guest', false) == true)
@@ -250,11 +251,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // One in a Cullion: one result per signed-in person per day, public, can't be changed afterwards
+    // One in a Cullion: one result per signed-in person per day and level, public, can't be changed afterwards
     match /cullion/{day}/picks/{uid} {
       allow read: if true;
       allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider != 'anonymous'
-        && day.matches('^[0-9]{5}$') && int(day) >= request.time.toMillis() / 86400000 - 1 && int(day) <= request.time.toMillis() / 86400000 + 1
+        && day.matches('^[0-9]{5}[13]?$') // 20811 is medium, 208111 easy, 208113 hard
+        && int(day[0:5]) >= request.time.toMillis() / 86400000 - 1 && int(day[0:5]) <= request.time.toMillis() / 86400000 + 1
         && request.resource.data.keys().hasOnly(['a', 's', 'at'])
         && request.resource.data.a is list && request.resource.data.a.size() <= 10
         && request.resource.data.s is int && request.resource.data.s >= 0 && request.resource.data.s <= 1000;
